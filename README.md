@@ -4,7 +4,7 @@ WebTrace 是一个本地优先的 Chrome Manifest V3 扩展，用来回答：我
 
 ## 功能
 
-> 仓库版本 `1.2.0` 新增悬浮计时器，修复跨窗口移动和最小化时的计时问题。此版本尚未发布到商店，可加载本仓库目录体验。
+> `1.2.0` 新增悬浮计时器，修复跨窗口移动和最小化时的计时问题。2026-12-19 已提交 Chrome Web Store 审核，审核通过后自动发布。
 
 - 手动添加多个 HTTP/HTTPS 网站，自动归一化为可注册主域名并覆盖其子域名。
 - 左侧网站列表按保存顺序显示；鼠标长按网站，或在触摸设备上长按右侧把手，即可拖动排序并自动保存。
@@ -26,7 +26,7 @@ WebTrace 是一个本地优先的 Chrome Manifest V3 扩展，用来回答：我
 
 ## 安装与使用
 
-从 [Chrome Web Store 安装 WebTrace](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)。公开商店页于 2026-10-19 核验为 `1.1.0`。安装后点击工具栏图标，在“管理网站”中阅读并确认本地数据处理说明，再添加网站；从站外重新进入后即可查看统计。
+从 [Chrome Web Store 安装 WebTrace](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)。2026-12-19 送审后核验，公开版本仍为 `1.1.0`，不含悬浮计时器。安装后点击工具栏图标，在“管理网站”中阅读并确认本地数据处理说明，再添加网站；从站外重新进入后即可查看统计。
 
 开发时可加载本仓库：
 

@@ -1,20 +1,22 @@
 # Chrome Web Store 发布手册
 
-> 2026-12-19（Asia/Shanghai）：`1.2.0` 的 ZIP 和三张截图已验收，官网已更新，尚未上传新版或提交审核。[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)公开版本仍为 `1.1.0`，披露项为 Web history。请更新原条目，不要创建新扩展。
+> 2026-12-19 15:24（Asia/Shanghai）：`1.2.0` 已提交审核，状态为 `Pending review`，审核通过后自动发布。送审后无登录核验[原商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)仍为 `1.1.0`，公开披露项为 Web history。
 
-## 1.2.0 提交前检查
+## 1.2.0 送审状态
 
 - [x] 发布包 `release/webtrace-1.2.0.zip`：109,057 字节，SHA-256 `2dbf70dd87c6da8906c16bd21a07cea8755f0de7c3f179a23bfd9c0cc8f27e85`。35 个运行文件与 `23dd22b` 逐字节一致；权限、匹配范围和最低版本与 1.1.0 一致。旧 ZIP 保留。
 - [x] 对实际解压目录运行 `node scripts/verify-floating-timer.mjs <解压目录>`，在隔离 Chrome for Testing 151.0.7922.34 验证计时、暂停恢复、全屏、拖动、双向移窗和删除。用同一解压目录生成并目视检查三张 1280×800 RGB 截图。
 - [x] 商店使用的 GitHub 主页、Issues 和隐私政策均无登录返回 200；公开 raw 政策与 `PRIVACY.md` 逐字节一致（8,980 字节，2026-12-19）。
 - [x] WebTrace 官网本地构建已核对：支持页注明 1.2.0 版本要求，新版中英隐私正文与扩展仓库一致。
 - [x] `zhangrh.shop` 的 `e12a338` 已仅发布 WebTrace 前端。三个入口和五个静态资源均已核对；2026-12-19 日常 Chrome 159 实测扩展内的[政策链接](https://zhangrh.shop/webtrace/privacy)可打开新版中英政策，正文与 `PRIVACY.md` 一致。
-- [ ] 在[开发者后台](https://chrome.google.com/webstore/devconsole/)核对原条目和草稿，再上传 ZIP，更新下方描述、三张截图、测试说明和权限理由；核实数据类别、URL、发布范围和审核通过后自动发布选项。2026-12-19 Chrome 159 限制扩展操作后台（`The extensions gallery cannot be scripted`），pi-chrome 无法读取表单或截图；未据此判断草稿状态。
-- [ ] 只有 Dashboard 返回提交成功且确认 `Pending review` 后才记录已送审；商店页面显示 1.2.0 后才记录已上线。
+- [x] 在日常 Chrome 159 中通过 macOS 辅助功能操作[开发者后台](https://chrome.google.com/webstore/devconsole/)，更新 `efpighgeknabppbmfjpkfmebmnmckpgj`。Package 确认 Draft `1.2.0`、Published `1.1.0`，权限一致。本次未启动测试浏览器。
+- [x] 保存并刷新回读：详细描述、三张截图（浮窗、仪表盘、添加网站）、三个 GitHub 链接、单一用途、五项权限理由、数据披露和三项 Limited Use 认证。审核测试说明与下文一致，凭据为空。免费、公开、全部地区，成人内容关闭。
+- [x] 15:24 确认勾选审核通过后自动发布并提交。弹窗显示 `Your extension was submitted for review`；刷新 Status 页后仍显示 `This draft is pending review.`。主机权限可能触发深入审核。
+- [ ] 审核完成后核对公开商店版本、三张截图和两项数据披露；公开页面显示 `1.2.0` 后才记录已上线。
 
 WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 返回 HTTP 200，页面名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持 `efpighgeknabppbmfjpkfmebmnmckpgj`；商店三链接继续使用 GitHub，官网和扩展内隐私链接保留。
 
-## 已发布版本的核验状态
+## 已发布 1.1.0 的核验状态
 
 | 项目 | 状态 | 当前证据 |
 | --- | --- | --- |
@@ -61,7 +63,7 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store]
 - 主页：`https://github.com/zhangrunhao/chrome_plugin_time_tracker`
 - 支持：`https://github.com/zhangrunhao/chrome_plugin_time_tracker/issues`
 - 隐私政策：`https://github.com/zhangrunhao/chrome_plugin_time_tracker/blob/main/PRIVACY.md`
-- 官方网址：当前留空。2026-09-29 Dashboard 下拉列表仅提供 `None`，未选择未经该账号验证的域名。
+- 官方网址：2026-12-19 回读 `Official URL` 为空，后台提示 `No registered URLs found`。
 
 详细描述：
 
@@ -140,15 +142,15 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 
 ### Remote code
 
-选择：`No, I am not using remote code.`
+若后台显示该字段，选择 `No, I am not using remote code.`。2026-12-19 回读 1.2.0 隐私表单时未见独立的 Remote code 控件。
 
 扩展不加载远程 JavaScript、WebAssembly、字体或其他可执行资源；运行代码均包含在 ZIP 中。
 
 ### 数据类别与使用
 
 - 必须勾选：`Web history / browsing activity`。主域名、打开/结束时间与观看时长属于网站浏览活动；即使仅存本机也必须披露。
-- `User activity`：旧版未勾选。浮窗仅在拖动时临时处理指针坐标，松开后保存网站标识、靠边方向与距离，不保存轨迹。若后台定义包含此类鼠标位置处理，应一并勾选；不能因只在本机处理而省略披露。登录后核对实际字段再提交。
-- `Website content`：本地版只操作浮窗和必要的挂载结构，不采集或保存正文、图片、音视频、表单输入或页面标题。提交前核对该项。
+- `User activity`：1.2.0 已勾选。2026-12-19 后台示例明确包含 `mouse position`。浮窗仅在拖动时临时处理指针坐标，松开后保存网站标识、靠边方向与距离，不保存轨迹。
+- `Website content`：未勾选。只操作浮窗和必要的挂载结构，不采集或保存正文、图片、音视频、表单输入或页面标题。
 - 不勾选：身份、认证、个人通信、位置、财务、健康及其他用户内容类别。
 - 数据传输：没有。无开发者服务器、分析服务、广告服务、账号同步或第三方接收方。
 - 用途：只为扩展核心统计功能；不出售、不用于广告、个性化推荐、信用评估或与第三方共享。
@@ -225,7 +227,7 @@ unzip -Z1 release/webtrace-1.2.0.zip | sort
 
 ## 官方依据
 
-2026-12-19 核对公开的[更新流程](https://developer.chrome.com/docs/webstore/update)、[截图规范](https://developer.chrome.com/docs/webstore/images)、商店字段、隐私披露与本地数据 FAQ。开发者后台实际表单尚未在登录状态核验。
+2026-12-19 核对公开的[更新流程](https://developer.chrome.com/docs/webstore/update)、[截图规范](https://developer.chrome.com/docs/webstore/images)、商店字段、隐私披露与本地数据 FAQ。登录后的表单核验结果见[送审状态](#120-送审状态)。
 
 - [Store Listing 字段与图片](https://developer.chrome.com/docs/webstore/cws-dashboard-listing)
 - [Privacy practices 填写](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
