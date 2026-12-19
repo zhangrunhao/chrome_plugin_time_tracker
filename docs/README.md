@@ -16,6 +16,7 @@
 
 ## 最近完成
 
+- [`2026-12-19-webtrace-1-2-release.md`](archive/2026-12/2026-12-19-webtrace-1-2-release.md)：WebTrace 1.2.0 送审包、审核回执与审核期间的编辑限制，不代表已上架。
 - [`2026-12-19-webtrace-floating-timer-spec.md`](archive/2026-12/2026-12-19-webtrace-floating-timer-spec.md)：网页内展示今日与本次有效观看时长，按网站记忆浮窗位置，跨窗口继续计时。
 - [`2026-12-19-webtrace-floating-timer-plan.md`](archive/2026-12/2026-12-19-webtrace-floating-timer-plan.md)：本地实现、最小化漏报修复和独立浏览器自动验收记录。
 

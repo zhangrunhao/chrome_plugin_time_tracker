@@ -11,7 +11,7 @@
 - [x] `zhangrh.shop` 的 `e12a338` 已仅发布 WebTrace 前端。三个入口和五个静态资源均已核对；2026-12-19 日常 Chrome 159 实测扩展内的[政策链接](https://zhangrh.shop/webtrace/privacy)可打开新版中英政策，正文与 `PRIVACY.md` 一致。
 - [x] 在日常 Chrome 159 中通过 macOS 辅助功能操作[开发者后台](https://chrome.google.com/webstore/devconsole/)，更新 `efpighgeknabppbmfjpkfmebmnmckpgj`。Package 确认 Draft `1.2.0`、Published `1.1.0`，权限一致。本次未启动测试浏览器。
 - [x] 保存并刷新回读：详细描述、三张截图（浮窗、仪表盘、添加网站）、三个 GitHub 链接、单一用途、五项权限理由、数据披露和三项 Limited Use 认证。审核测试说明与下文一致，凭据为空。免费、公开、全部地区，成人内容关闭。
-- [x] 15:24 确认勾选审核通过后自动发布并提交。弹窗显示 `Your extension was submitted for review`；刷新 Status 页后仍显示 `This draft is pending review.`。主机权限可能触发深入审核。
+- [x] 提交成功，已勾选审核通过后自动发布。`Pending review` 期间后台禁止编辑或再次发布，无需重复送审。主机权限可能触发深入审核。见[送审凭据与审核提示](../archive/2026-12/2026-12-19-webtrace-1-2-release.md)。
 - [ ] 审核完成后核对公开商店版本、三张截图和两项数据披露；公开页面显示 `1.2.0` 后才记录已上线。
 
 WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 返回 HTTP 200，页面名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持 `efpighgeknabppbmfjpkfmebmnmckpgj`；商店三链接继续使用 GitHub，官网和扩展内隐私链接保留。
