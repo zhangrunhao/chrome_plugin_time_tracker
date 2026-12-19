@@ -37,6 +37,39 @@ function tabRuntime({
   };
 }
 
+test("a detached tab retains its visit when its old window closes before attachment", () => {
+  for (const [active, focused, windowState, expected] of [
+    [true, true, "normal", "v1"], [false, true, "normal", null],
+    [true, false, "normal", null], [true, true, "minimized", null],
+  ]) {
+    const context = makeRuntimeContext();
+    let state = stateWithTrackedTab();
+    const effects = [];
+    for (const event of [
+      { type: "TAB_DETACHED", tabId: 1, oldWindowId: 1 },
+      { type: "WINDOW_REMOVED", windowId: 1 },
+      { type: "TAB_ACTIVATED", tabId: 1, windowId: 2 },
+      { type: "TAB_ATTACHED", tabId: 1, newWindowId: 2, active, focused, windowState },
+    ]) {
+      const next = reduceRuntimeEvent(state, { ...event, at: 2_000 }, context);
+      state = next.state;
+      effects.push(...next.effects.map(effect => effect.type));
+    }
+    assert.equal(state.tabs[1]?.windowId, 2);
+    assert.equal(state.tabs[1].visitId, "v1");
+    assert.equal(state.tabs[1].documentId, "doc-1");
+    assert.equal(state.activeVisitId, expected);
+    assert.deepEqual(effects, expected ? ["PAUSE_INTERVAL", "START_INTERVAL"] : ["PAUSE_INTERVAL"]);
+  }
+});
+
+test("activation before a tab is known does not crash the active window", () => {
+  const result = reduceRuntimeEvent(stateWithTrackedTab(), {
+    type: "TAB_ACTIVATED", tabId: 88, windowId: 1, at: 2_000,
+  }, makeRuntimeContext());
+  assert.equal(result.state.activeVisitId, null);
+});
+
 test("counts only genuine configured-site boundary entries", () => {
   const cases = [
     ["outside to target", "https://example.org", "https://www.zhihu.com/a", 1],

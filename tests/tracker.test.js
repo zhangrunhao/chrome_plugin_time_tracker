@@ -68,6 +68,49 @@ function normalBrowserSnapshot(tabs = [browserTab()]) {
   };
 }
 
+test("only the foreground tab can project time on a shared visit", async () => {
+  const { tracker, repository } = createTrackerHarness();
+  await tracker.ready;
+  const page = { tabId: 1, documentId: "doc-1", url: "https://www.zhihu.com/" };
+  await tracker.dispatch(navigationEvent);
+  await tracker.dispatch({ type: "WINDOW_FOCUSED", windowId: 1 });
+  await tracker.dispatch({ type: "TAB_ACTIVATED", tabId: 1, windowId: 1 });
+  await tracker.dispatch({ type: "PAGE_VISIBILITY", ...page, visible: true });
+  await tracker.dispatch({ type: "TAB_CREATED", windowId: 1, tabId: 2, openerTabId: 1, candidateUrl: page.url });
+  const child = { ...page, tabId: 2, documentId: "doc-2" };
+  assert.equal(tracker.getTimerTarget(child), null);
+  await tracker.dispatch({ ...navigationEvent, ...child });
+  const commits = repository.commitCalls;
+  const current = tracker.getTimerTarget(page);
+  assert.equal(current.running, true);
+  assert.deepEqual(tracker.getTimerTarget(child), { ...current, running: false });
+  assert.equal(tracker.getTimerTarget({ ...page, documentId: "old" }), null);
+  assert.equal(tracker.getTimerTarget({ ...page, url: "https://bilibili.com/" }), null);
+  assert.equal(repository.commitCalls, commits);
+  await tracker.deleteSiteHistory("zhihu", 2_000);
+  assert.equal(tracker.getTimerTarget(page), null);
+});
+
+test("only committed association and activity changes invalidate the affected timer", async () => {
+  const notifications = [];
+  const { tracker, repository } = createTrackerHarness({
+    checkpoint: stateWithTrackedTab(), browserSnapshot: normalBrowserSnapshot(),
+    openVisits: [openVisit({ activeIntervals: [{ startedAt: 1000, endedAt: null }] })],
+    onTimerInvalidated: ids => notifications.push(ids),
+  });
+  await tracker.ready;
+  await tracker.dispatch({ type: "PAGE_VISIBILITY", tabId: 1, visible: true, at: 5000 });
+  assert.deepEqual(notifications, []);
+  await tracker.dispatch({ type: "IDLE_STATE_CHANGED", state: "locked", at: 6000 });
+  await tracker.dispatch({ type: "IDLE_STATE_CHANGED", state: "active", at: 7000 });
+  assert.deepEqual(notifications, [[1], [1]]);
+  repository.setCommitFailures(3);
+  await assert.rejects(tracker.deleteSiteHistory("zhihu", 8000), /write failed/);
+  assert.equal(notifications.length, 2);
+  await tracker.deleteSiteHistory("zhihu", 9000);
+  assert.deepEqual(notifications, [[1], [1], [1]]);
+});
+
 test("waits for initialization before reducing an event", async () => {
   const harness = createTrackerHarness({ snapshotDeferred: true });
   await harness.repository.browserSnapshot.waitForCapture();
@@ -199,6 +242,7 @@ test("restores a matching worker session without creating another visit", async 
   });
   assert.equal(harness.repository.snapshotVisits()[0].id, "v1");
   assert.equal(harness.repository.snapshotVisits()[0].lastConfirmedAt, 6_000);
+  assert.equal(harness.tracker.getTimerTarget(navigationEvent).visitId, "v1");
   assert.equal(harness.repository.snapshotVisits().length, 1);
 });
 
@@ -318,6 +362,7 @@ test("treats a missing session mirror as a browser restart and truncates old vis
   assert.equal(visits.old.endedAt, 5_000);
   assert.deepEqual(visits.old.activeIntervals, [{ startedAt: 1_000, endedAt: 5_000 }]);
   assert.equal(visits.foreground.openedAt, 20_000);
+  assert.equal(harness.tracker.getTimerTarget(navigationEvent).visitId, "foreground");
   assert.deepEqual(visits.foreground.activeIntervals, [{ startedAt: 20_000, endedAt: null }]);
   assert.equal(visits.background.openedAt, 20_000);
   assert.deepEqual(visits.background.activeIntervals, []);

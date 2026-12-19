@@ -715,10 +715,9 @@ test("requires explicit confirmation with the continuous-history warning", async
 
   view.render({ ...model, deleteConfirmationSiteId: "site-2" });
   assert.match(dialog.textContent, /B 站/);
-  assert.match(
-    dialog.textContent,
-    /现有访问记录会永久删除且无法撤销。网站配置会保留；删除后网站仍会持续统计，新访问会再次产生记录。/,
-  );
+  assert.match(dialog.textContent, /现有访问记录会永久删除且无法撤销/);
+  assert.match(dialog.textContent, /网站配置和浮窗位置会保留/);
+  assert.match(dialog.textContent, /删除后网站仍会持续统计，新访问会再次产生记录/);
   await byDataset(dialog, "action", "cancel-delete")[0].click();
   assert.deepEqual(calls.at(-1), ["cancelDeleteHistory"]);
 
@@ -779,6 +778,9 @@ test("renders a required local-only privacy confirmation before adding a site", 
   assert.equal(consent.required, true);
   assert.equal(consent.checked, false);
   assert.ok(privacyLink);
+  assert.match(dialog.textContent, /今日和本次有效观看时长/);
+  assert.match(dialog.textContent, /浮窗位置/);
+  assert.match(dialog.textContent, /不保存拖动轨迹/);
   assert.equal(
     privacyLink.getAttribute("href"),
     "https://zhangrh.shop/webtrace/privacy",

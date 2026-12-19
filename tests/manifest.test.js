@@ -6,7 +6,12 @@ test("declares only the runtime permissions and HTTP(S) content injection", asyn
   const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 
   assert.equal(manifest.name, "WebTrace");
-  assert.equal(manifest.version, "1.1.0");
+  assert.equal(manifest.version, "1.2.0");
+  const pkg = JSON.parse(await readFile("package.json", "utf8"));
+  const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
+  assert.equal(pkg.version, manifest.version);
+  assert.equal(lock.version, manifest.version);
+  assert.equal(lock.packages[""].version, manifest.version);
   assert.equal(
     manifest.description,
     "WebTrace 在本机统计你配置的网站打开次数与有效观看时长，提供可按周回看的 14 天双线趋势和访问明细。",
@@ -21,7 +26,13 @@ test("declares only the runtime permissions and HTTP(S) content injection", asyn
     [...manifest.content_scripts[0].matches].sort(),
     ["http://*/*", "https://*/*"],
   );
-  assert.deepEqual(manifest.content_scripts[0].js, ["content.js"]);
+  assert.equal(manifest.content_scripts.length, 1);
+  assert.deepEqual(manifest.content_scripts[0].js, [
+    "src/content/timer-model.js", "src/content/timer-view.js", "content.js",
+  ]);
+  assert.equal(manifest.content_scripts[0].run_at, "document_idle");
+  assert.notEqual(manifest.content_scripts[0].all_frames, true);
+  assert.equal("web_accessible_resources" in manifest, false);
   assert.equal("css" in manifest.content_scripts[0], false);
   assert.deepEqual(manifest.background, {
     service_worker: "background.js",

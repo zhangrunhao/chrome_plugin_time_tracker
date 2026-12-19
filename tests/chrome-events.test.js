@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { runContent } from "./helpers/content-harness.js";
 import {
   openOrFocusAnalysisPage,
   registerChromeEvents,
 } from "../src/background/chrome-events.js";
 import { createSiteService } from "../src/background/site-service.js";
+import { createTimerMessages } from "../src/background/timer-messages.js";
 import {
   SITE_ERROR_MESSAGES,
   WEBTRACE_ADD_SITE,
@@ -61,6 +63,8 @@ function createChromeHarness({
   const events = {
     webNavigationOnCommitted: createFakeEvent(),
     tabsOnCreated: createFakeEvent(),
+    tabsOnDetached: createFakeEvent(),
+    tabsOnAttached: createFakeEvent(),
     tabsOnRemoved: createFakeEvent(),
     tabsOnActivated: createFakeEvent(),
     windowsOnFocusChanged: createFakeEvent(),
@@ -117,7 +121,12 @@ function createChromeHarness({
   const chrome = {
     webNavigation: { onCommitted: events.webNavigationOnCommitted },
     tabs: {
+      async sendMessage() {
+        return { pageKey: "test-page" };
+      },
       onCreated: events.tabsOnCreated,
+      onDetached: events.tabsOnDetached,
+      onAttached: events.tabsOnAttached,
       onRemoved: events.tabsOnRemoved,
       onActivated: events.tabsOnActivated,
       async get(tabId) {
@@ -176,6 +185,7 @@ function createChromeHarness({
       },
     },
     runtime: {
+      id: "test",
       onMessage: events.runtimeOnMessage,
       lastError: null,
       getURL(path = "") {
@@ -191,6 +201,8 @@ function createChromeHarness({
   const tracker = {
     ready: trackerReady,
     dispatchCalls: [],
+    getTimerDocument: () => ({ documentId: "doc-1" }),
+    getTimerTarget: () => null,
     async dispatch(event) {
       tracker.dispatchCalls.push(structuredClone(event));
     },
@@ -226,6 +238,7 @@ function createChromeHarness({
   return {
     chrome,
     tracker,
+    timerMessages: createTimerMessages({ chrome, tracker, clock }),
     siteService,
     clock,
     events,
@@ -243,6 +256,8 @@ test("registers every Chrome listener synchronously", () => {
 
   assert.equal(harness.events.webNavigationOnCommitted.listenerCount, 1);
   assert.equal(harness.events.tabsOnCreated.listenerCount, 1);
+  assert.equal(harness.events.tabsOnDetached.listenerCount, 1);
+  assert.equal(harness.events.tabsOnAttached.listenerCount, 1);
   assert.equal(harness.events.tabsOnRemoved.listenerCount, 1);
   assert.equal(harness.events.tabsOnActivated.listenerCount, 1);
   assert.equal(harness.events.windowsOnFocusChanged.listenerCount, 1);
@@ -251,6 +266,28 @@ test("registers every Chrome listener synchronously", () => {
   assert.equal(harness.events.idleOnStateChanged.listenerCount, 1);
   assert.equal(harness.events.runtimeOnMessage.listenerCount, 1);
   assert.equal(harness.events.actionOnClicked.listenerCount, 1);
+});
+
+test("attachment uses the current window and stays ahead of a later removal", async () => {
+  const gate = deferred();
+  const harness = createChromeHarness({
+    tabsGetReady: gate.promise,
+    windows: [{ id: 4, focused: true, state: "normal", tabs: [{ id: 5, windowId: 4, active: true }] }],
+  });
+  registerChromeEvents(harness);
+  const { events, tracker, clock } = harness;
+  await events.tabsOnDetached.emit(5, { oldWindowId: 2 });
+  const attach = events.tabsOnAttached.emit(5, { newWindowId: 4 });
+  clock.set(9_000);
+  const remove = events.tabsOnRemoved.emit(5);
+  gate.resolve();
+  await Promise.all([attach, remove]);
+  await events.tabsOnAttached.emit(5, { newWindowId: 3 });
+  assert.deepEqual(tracker.dispatchCalls, [
+    { type: "TAB_DETACHED", tabId: 5, oldWindowId: 2, at: 8_000 },
+    { type: "TAB_ATTACHED", tabId: 5, newWindowId: 4, active: true, focused: true, windowState: "normal", at: 8_000 },
+    { type: "TAB_REMOVED", tabId: 5, at: 9_000 },
+  ]);
 });
 
 test("requires a complete site command service before registering listeners", () => {
@@ -368,15 +405,18 @@ test("accepts visibility only from a tab sender and ignores page timestamps", as
   assert.equal(harness.tracker.dispatchCalls.length, 0);
 
   const [listenerReturn] = await harness.events.runtimeOnMessage.emit(
-    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true, confirmedAt: 1 },
+    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true, confirmedAt: 1, pageKey: "test-page" },
     {
+      id: "test", frameId: 0,
       tab: { id: 1, windowId: 2 },
       documentId: "doc-1",
       url: "https://www.zhihu.com/private/path",
     },
+    () => {},
   );
 
-  assert.equal(listenerReturn, false);
+  assert.equal(listenerReturn, true);
+  await harness.events.windowsOnFocusChanged.emit(2);
   assert.deepEqual(harness.tracker.dispatchCalls[0], {
     type: "PAGE_VISIBILITY",
     tabId: 1,
@@ -505,8 +545,9 @@ test("reserves a site command before later lifecycle events until persistence an
   await replaceStarted.promise;
 
   await harness.events.runtimeOnMessage.emit(
-    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true },
-    { tab: { id: 1 }, documentId: "doc-1", url: "https://www.zhihu.com/" },
+    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true, pageKey: "test-page" },
+    { id: "test", frameId: 0, tab: { id: 1 }, documentId: "doc-1", url: "https://www.zhihu.com/" },
+    () => {},
   );
   const navigation = harness.events.webNavigationOnCommitted.emit({
     tabId: 1,
@@ -689,8 +730,9 @@ test("queues lifecycle work and analysis opening behind the injected readiness g
   const responseReady = deferred();
 
   await harness.events.runtimeOnMessage.emit(
-    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true },
-    { tab: { id: 1 }, documentId: "doc-1", url: "https://www.zhihu.com/" },
+    { type: "WEBTRACE_PAGE_VISIBILITY", visible: true, pageKey: "test-page" },
+    { id: "test", frameId: 0, tab: { id: 1 }, documentId: "doc-1", url: "https://www.zhihu.com/" },
+    () => {},
   );
   const navigation = harness.events.webNavigationOnCommitted.emit({
     tabId: 1,
@@ -948,110 +990,25 @@ test("forgets a registered analysis page when its tab closes", async () => {
   assert.deepEqual(harness.calls.tabsUpdate, []);
 });
 
-test("the content script reports silently, uses one 4-second timer, and resumes bfcache pages", async () => {
-  const documentListeners = new Map();
-  const windowListeners = new Map();
-  const messages = [];
-  const timers = new Map();
-  const clearedTimers = [];
-  let nextTimerId = 1;
-  const originalGlobals = {
-    chrome: globalThis.chrome,
-    document: globalThis.document,
-    window: globalThis.window,
-    setInterval: globalThis.setInterval,
-    clearInterval: globalThis.clearInterval,
-    console: globalThis.console,
-  };
-
-  globalThis.document = {
-    hidden: false,
-    createElement() {
-      throw new Error("content script must not create DOM nodes");
-    },
-    documentElement: {
-      appendChild() {
-        throw new Error("content script must not modify the DOM");
-      },
-    },
-    addEventListener(type, listener) {
-      documentListeners.set(type, listener);
-    },
-  };
-  globalThis.window = {
-    addEventListener(type, listener) {
-      windowListeners.set(type, listener);
-    },
-  };
-  globalThis.chrome = {
-    runtime: {
-      sendMessage(message) {
-        messages.push(structuredClone(message));
-        return Promise.reject(new Error("worker unavailable"));
-      },
-    },
-  };
-  globalThis.setInterval = (callback, delay) => {
-    const id = nextTimerId;
-    nextTimerId += 1;
-    timers.set(id, { callback, delay });
-    return id;
-  };
-  globalThis.clearInterval = id => {
-    clearedTimers.push(id);
-    timers.delete(id);
-  };
-  globalThis.console = {
-    ...originalGlobals.console,
-    log() {
-      throw new Error("content script must remain silent");
-    },
-    warn() {
-      throw new Error("content script must remain silent");
-    },
-    error() {
-      throw new Error("content script must remain silent");
-    },
-  };
-
-  try {
-    await import(`../content.js?test=${Date.now()}`);
-    await Promise.resolve();
-    assert.deepEqual(messages, [{ type: "WEBTRACE_PAGE_VISIBILITY", visible: true }]);
-    assert.equal(timers.size, 1);
-    assert.equal([...timers.values()][0].delay, 4_000);
-
-    [...timers.values()][0].callback();
-    await Promise.resolve();
-    assert.deepEqual(messages.at(-1), { type: "WEBTRACE_PAGE_VISIBILITY", visible: true });
-
-    globalThis.document.hidden = true;
-    documentListeners.get("visibilitychange")();
-    await Promise.resolve();
-    assert.deepEqual(messages.at(-1), { type: "WEBTRACE_PAGE_VISIBILITY", visible: false });
-    assert.equal(timers.size, 0);
-
-    globalThis.document.hidden = false;
-    documentListeners.get("visibilitychange")();
-    await Promise.resolve();
-    assert.deepEqual(messages.at(-1), { type: "WEBTRACE_PAGE_VISIBILITY", visible: true });
-    assert.equal(timers.size, 1);
-
-    windowListeners.get("pagehide")();
-    await Promise.resolve();
-    assert.deepEqual(messages.at(-1), { type: "WEBTRACE_PAGE_VISIBILITY", visible: false });
-    assert.equal(timers.size, 0);
-
-    windowListeners.get("pageshow")({ persisted: false });
-    assert.equal(timers.size, 0);
-    windowListeners.get("pageshow")({ persisted: true });
-    await Promise.resolve();
-    assert.deepEqual(messages.at(-1), { type: "WEBTRACE_PAGE_VISIBILITY", visible: true });
-    assert.equal(timers.size, 1);
-    assert.equal(clearedTimers.length, 2);
-  } finally {
-    Object.assign(globalThis, originalGlobals);
-  }
+test("an unavailable worker leaves the page untouched with one silent heartbeat across BFCache", async () => {
+  const page = runContent(() => { throw new Error("worker unavailable"); });
+  assert.deepEqual(page.intervals(), [4000]);
+  page.tick(4000);
+  page.document.hidden = true;
+  page.document.emit("visibilitychange");
+  assert.deepEqual(page.intervals(), []);
+  page.document.hidden = false;
+  page.document.emit("visibilitychange");
+  page.window.emit("pagehide");
+  page.window.emit("pageshow", { persisted: false });
+  assert.deepEqual(page.intervals(), []);
+  page.window.emit("pageshow", { persisted: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(page.intervals(), [4000]);
+  assert.deepEqual(page.calls.map(message => message.visible), [true, true, false, true, false, true]);
+  assert.ok(page.calls.every(message => message.type === "WEBTRACE_PAGE_VISIBILITY"));
+  assert.deepEqual(page.logs, []);
+  assert.equal(page.hosts.length, 0);
 });
 
 test("background migrates disabled sites without backfill after restricting storage", async () => {
@@ -1184,6 +1141,7 @@ test("storage access failure logs its stable code and keeps content messages clo
     await harness.events.runtimeOnMessage.emit(
       { type: "WEBTRACE_PAGE_VISIBILITY", visible: true },
       { tab: { id: 1, windowId: 2 }, documentId: "doc-1" },
+      () => {},
     );
     assert.equal(databaseOpenCalls, 0);
   } finally {

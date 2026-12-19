@@ -270,6 +270,7 @@ export function createTrackerHarness({
   sites = defaultSites,
   ids = ["generated-1", "generated-2", "generated-3", "generated-4"],
   snapshotDeferred = false,
+  onTimerInvalidated,
 } = {}) {
   const baseCheckpoint = checkpoint === undefined ? runtimeState({ lastEventAt: now }) : checkpoint;
   const baseSession = sessionState === undefined ? baseCheckpoint : sessionState;
@@ -307,6 +308,7 @@ export function createTrackerHarness({
 
   const tracker = createTracker({
     trackingRepository: repository,
+    onTimerInvalidated,
     siteRepository,
     sessionRepository: session,
     browserSnapshot: snapshot,

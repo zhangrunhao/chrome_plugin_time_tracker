@@ -6,11 +6,33 @@ import { openWebTraceDb } from "../src/storage/webtrace-db.js";
 import { createTrackingRepository } from "../src/storage/tracking-repository.js";
 import { createSiteRepository } from "../src/storage/site-repository.js";
 import { createSessionRepository } from "../src/storage/session-repository.js";
+import { createTimerPositionRepository } from "../src/storage/timer-position-repository.js";
 import {
   createStorageAreaFake,
   makeTrackingRepository,
   uniqueDbName,
 } from "./helpers/storage-fakes.js";
+
+test("timer preferences persist per site without storing unrelated fields or overwriting valid data", async () => {
+  const area = createStorageAreaFake();
+  const repo = createTimerPositionRepository(area);
+  const position = { xEdge: "right", yEdge: "bottom", dx: 16, dy: 28 };
+  await repo.save("a", position);
+  assert.deepEqual(await createTimerPositionRepository(area).get("a"), position);
+  assert.equal(await repo.get("b"), null);
+  for (const invalid of [{ dx: -1 }, { dy: Infinity }, { dx: NaN }, { xEdge: "top" }, { yEdge: "left" }, { path: "/" }]) {
+    await assert.rejects(repo.save("a", { ...position, ...invalid }));
+  }
+  assert.deepEqual(area.snapshot(), { "webtraceTimerPositionV1:a": position });
+});
+
+test("corrupt timer positions fall back to default and storage failures propagate", async () => {
+  const area = createStorageAreaFake({ "webtraceTimerPositionV1:a": { dx: 1 } });
+  const repo = createTimerPositionRepository(area);
+  assert.equal(await repo.get("a"), null);
+  area.set = async () => { throw new Error("storage full"); };
+  await assert.rejects(repo.save("a", { xEdge: "left", yEdge: "top", dx: 0, dy: 0 }), /storage full/);
+});
 
 const visit = {
   id: "v1",

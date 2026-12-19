@@ -200,6 +200,8 @@ function applyVisitTransition(visit, effect) {
       return endVisit(visit, effect.at);
     case "PAUSE_INTERVAL":
       return pauseInterval(visit, effect.at);
+    case "PAUSE_AT_CONFIRMATION":
+      return pauseInterval(visit, visit.lastConfirmedAt);
     case "START_INTERVAL":
       return startInterval(visit, effect.at);
     case "CONFIRM_INTERVAL":
@@ -207,6 +209,30 @@ function applyVisitTransition(visit, effect) {
     default:
       return visit;
   }
+}
+
+function runningTabId(state) {
+  return state.activeVisitId === null ? null : state.activeTabByWindow[state.focusedWindowId];
+}
+
+function changedTimerTabs(previous, next) {
+  const ids = new Set();
+  const before = runningTabId(previous);
+  const after = runningTabId(next);
+  if (before !== after) {
+    if (before != null) ids.add(before);
+    if (after != null) ids.add(after);
+  }
+  if (previous.tabs !== next.tabs) {
+    for (const tab of Object.values(next.tabs)) {
+      const old = previous.tabs[tab.tabId];
+      if (!old?.visitId && !tab.visitId) continue;
+      if (old?.visitId !== tab.visitId || old.windowId !== tab.windowId || old.documentId !== tab.documentId) {
+        ids.add(tab.tabId);
+      }
+    }
+  }
+  return [...ids];
 }
 
 export function createTracker({
@@ -217,6 +243,7 @@ export function createTracker({
   clock,
   idFactory,
   delay,
+  onTimerInvalidated = () => {},
   reportError = () => {},
 }) {
   let state = null;
@@ -341,7 +368,14 @@ export function createTracker({
       revision: state.revision + 1,
     };
     await commitWithRetry({ ...writes, checkpoint });
+    const previous = state;
     state = checkpoint;
+    const changed = changedTimerTabs(previous, state);
+    if (changed.length) {
+      // Never wait for a page to reply while holding the lifecycle queue.
+      void Promise.resolve().then(() => onTimerInvalidated(changed))
+        .catch(error => logError("TIMER_NOTIFICATION_FAILED", error));
+    }
     await saveMirror(state);
     return true;
   }
@@ -547,6 +581,28 @@ export function createTracker({
 
   return {
     ready,
+
+    getTimerDocument({ tabId, url }) {
+      const tab = state?.tabs[tabId];
+      if (!tab) return null;
+      if (tab.currentSiteId && matchSiteUrl(url, sites)?.id !== tab.currentSiteId) return null;
+      const active = tab.visitId && !tab.pendingInheritance && tab.windowId === state.focusedWindowId &&
+        state.activeTabByWindow[tab.windowId] === tabId;
+      return { documentId: tab.documentId, activeWindowId: active ? tab.windowId : null };
+    },
+
+    getTimerTarget({ tabId, documentId, url }) {
+      const tab = state?.tabs[tabId];
+      if (!tab?.visitId || tab.pendingInheritance) return null;
+      if (documentId && tab.documentId && documentId !== tab.documentId) return null;
+      const site = matchSiteUrl(url, sites, { enabledOnly: true });
+      if (!site || site.id !== tab.currentSiteId) return null;
+      return {
+        siteId: site.id,
+        visitId: tab.visitId,
+        running: runningTabId(state) === tabId,
+      };
+    },
 
     dispatch(event) {
       return append(async () => {

@@ -1,10 +1,10 @@
 # 项目当前状态
 
-> 最后更新：2026-10-19（Asia/Shanghai，公开商店版本与安装入口）；外部状态见各项核验日期。
+> 最后更新：2026-12-19（Asia/Shanghai，仓库版本 1.2.0）。本次未更新商店、发布包或官网；外部状态见各项核验日期。
 
-当前 WebTrace 支持配置多个网站，在本机记录有效打开和有效观看时长；分析页显示今日概览、每屏 14 个本地日的双线趋势和选中日期的逐次访问明细。时间轴支持每次前后移动一周和回到最新；悬停某条线会突出该指标及每天数值，浮层只显示完整日期。左侧网站列表支持长按排序，添加网站前显著披露本地数据处理并要求主动确认。2026-09-29 当前代码自动测试为 158/158，通过隔离 Chromium 专项验证；本次时间轴改动尚未经日常 Chrome 人工验收。
+当前 WebTrace 支持配置多个网站，在本机记录有效打开和有效观看时长；分析页显示今日概览、每屏 14 个本地日的双线趋势和选中日期的逐次访问明细。时间轴支持每次前后移动一周和回到最新；悬停某条线会突出该指标及每天数值，浮层只显示完整日期。左侧网站列表支持长按排序，添加网站前显著披露本地数据处理并要求主动确认。本地开发版还支持按网站记忆位置的网页计时浮窗及跨窗口移动后继续计时。2026-12-19 自动测试 182/182 通过，按用户选择以独立浏览器自动验收本次浮窗变更，未操作日常 Chrome。
 
-WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：HTTP 200，名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持不变；最终 ZIP 与既有功能验收边界不变，本次未重复扩展功能验收。
+仓库版本 `1.2.0` 尚未提交商店审核。上次核验的商店版本 `1.1.0` 不含浮窗。2026-10-19 无登录核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：HTTP 200，名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持不变；最终 ZIP 与既有功能验收边界不变，本次未重复扩展功能验收。
 
 ## 内容边界
 
@@ -14,9 +14,9 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store]
 
 ### 扩展与权限
 
-- 扩展名称为 WebTrace，版本 `1.1.0`，采用 Chrome Manifest V3，最低 Chrome 版本为 102。
-- 后台入口是模块型 service worker `background.js`；网页侧 `content.js` 只注入 HTTP/HTTPS 页面，不创建浮窗或其他可见 UI。
-- 权限为 `idle`、`storage`、`unlimitedStorage` 和 `webNavigation`；主机访问范围为 `http://*/*` 与 `https://*/*`，与 WebTrace V1 开发基线相同。相较旧 TimeTracker `1.0.0` 的 `storage` 和主机权限，本次更新新增 `idle`、`unlimitedStorage`、`webNavigation`，已填写对应理由。
+- 扩展名称为 WebTrace，`manifest.json`、`package.json` 和锁文件的项目版本均为 `1.2.0`，采用 Chrome Manifest V3，最低 Chrome 版本为 102。
+- 后台入口是模块型 service worker `background.js`；网页侧仅向 HTTP/HTTPS 顶层文档依次注入 `src/content/timer-model.js`、`src/content/timer-view.js` 和 `content.js`。未关联有效访问的页面不挂载浮窗。
+- 权限为 `idle`、`storage`、`unlimitedStorage` 和 `webNavigation`；主机访问范围为 `http://*/*` 与 `https://*/*`，与已发布的 WebTrace `1.1.0` 相同。`1.2.0` 未新增权限。
 - manifest 提供 16、32、48、128 四种森林绿与暖象牙色品牌图标；128px 图标四周保留约 16px 透明边距。
 - 扩展不申请 `tabs` 权限。工具栏图标打开或聚焦分析页；分析页用 `chrome.storage.session` 注册自身，关闭或导航离开时清除记录。
 - `chrome.storage.local` 和 `chrome.storage.session` 在后台初始化时限制为 `TRUSTED_CONTEXTS`。
@@ -41,9 +41,18 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store]
 - 任一时刻最多一个 `ActiveInterval` 进行中。内容脚本每 4 秒发送可见页面确认，时间戳由后台产生。
 - 打开次数按 `openedAt` 的本地日期归属；有效时长按本机日历午夜拆分。访问明细归属打开日并显示该次访问完整时长。
 
+### 网页悬浮计时器（本地开发版）
+
+- 已配置网站有访问关联时显示「今日」和「本次」。今日与分析页按同一网站、本地日历统计，午夜清零；本次取当前 `Visit` 的完整有效时长，暂停接续、跨天不归零。关联子标签共享本次，独立访问单独计时。
+- 后台在确认提交后提供毫秒快照，失焦、锁屏、移窗或删除后通知受影响标签重新读取。页面每秒仅本地更新数字，最多外推 4 秒；无心跳时停止外推，重新确认时校准。浮窗不写访问数据。成功删除历史会移除原有浮窗，下一次有效访问再显示。
+- 当已关联访问的前台活动标签报告可见时，后台同时核对窗口状态。若 Chrome 未发出最小化相关事件，但心跳检测到已最小化，则按上次确认时间暂停；恢复后不补算未确认区间。不增加每秒轮询。
+- `tabs.onDetached` 与 `tabs.onAttached` 维护新旧窗口和活动标签映射。移动不新开访问，进入后台暂停，回到前台并满足可见条件后继续，无需刷新。
+- 浮窗为独立的闭合 Shadow DOM，默认右 16px、上 80px，鼠标可拖动。按网站保存最近两条边和偏移量，子域名共用；其他标签激活时恢复。全屏时尽可能迁入全屏容器；原生视频等无法覆盖的内容不强制退出，计时口径不变。
+- 仅向扩展自身、匹配当前标签和文档的顶层内容脚本提供该页的显示数据。缺少 `documentId` 时，向当前顶层帧核对临时随机标识；不记录网页内容或拖动轨迹。浮窗外观、位置和访问数据不通过网页消息接口提供。
+
 ### 数据、事务与恢复
 
-- 网站配置保存在 `chrome.storage.local` 的 `webtraceSitesV1`；标签页映射和轻量 checkpoint 镜像保存在 `chrome.storage.session`。
+- `chrome.storage.local` 分别保存网站配置 `webtraceSitesV1` 和位置偏好 `webtraceTimerPositionV1:<siteId>`。后者仅用于恢复布局，按站长期保留、重拖覆盖、删除历史不清除，卸载扩展时移除。标签页映射和轻量 checkpoint 镜像保存在 `chrome.storage.session`。
 - 访问记录保存在 IndexedDB `webtrace` v1 的 `visits` store；索引为 `siteId + openedAt` 和 `siteId + lastActivityAt`。schema 和数据库版本未因 V1.1 改变。
 - `Visit` 与 `ActiveInterval` 是打开次数、时长、趋势和明细的唯一事实来源；不写日汇总缓存。
 - 报表窗口查询合并在窗口内打开的访问和在窗口前打开、但活动区间与窗口相交的访问，并按访问 ID 去重。
@@ -72,11 +81,11 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store]
 - `npm run capture:store` 使用 Playwright 自带 Chromium 和临时隔离 profile 重现截图，结束后删除 profile；不读取日常 Chrome 数据。
 - `npm run render:icons` 从可审查的平面母版重现四种图标；宣传图母版由内置 ImageGen 生成，最终素材保存在仓库。
 - [`store-publishing.md`](store-publishing.md) 是商店标题、摘要、详细描述、分类、语言、单一用途、权限理由、隐私实践、URL、测试说明和提交步骤的当前来源。
-- 最终包为 `release/webtrace-1.1.0.zip`，30 个文件、101,723 字节，SHA-256 为 `a50fa052c4dcf26149ccf2b656de392b4b37843040ce3aaee860b93b83c62cf4`（2026-09-29）。全部文件逐字节匹配提交 `f2bcd90` 中的运行文件，包含当前时间轴实现和文案；只含六个入口文件、`src`、`vendor` 和四种图标，`release/` 由 Git 忽略。
+- 已发布版本的包为 `release/webtrace-1.1.0.zip`，30 个文件、101,723 字节，SHA-256 为 `a50fa052c4dcf26149ccf2b656de392b4b37843040ce3aaee860b93b83c62cf4`（2026-09-29）。全部文件逐字节匹配提交 `f2bcd90` 中的运行文件，包含当前时间轴实现和文案；只含六个入口文件、`src`、`vendor` 和四种图标，`release/` 由 Git 忽略。
 - 2026-10-19 无登录核验公开[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：WebTrace `1.1.0` 已提供安装，更新日期为 October 19, 2026。商店链接使用 GitHub；详细发布资料见 [`store-publishing.md`](store-publishing.md)。
 - `zhangrh.shop` 已公开部署[主页](https://zhangrh.shop/webtrace/)、[支持页](https://zhangrh.shop/webtrace/support/)和[隐私政策](https://zhangrh.shop/webtrace/privacy/)；2026-09-29 发布后，隔离 Chromium `151.0.7922.34` 在 1280×800 与 390×844 视口核验新文案、政策日期和截图，无鉴权、404、横向溢出、图片加载失败或控制台错误、警告。公网 HTML 与静态资源内容和本地发布产物一致。
 - 2026-09-29 官网首页、支持、中英隐私政策、Hub 作品卡及合成截图均已上线；文案说明默认最近 14 天与按周回看，数据处理范围不变。官网内容和发布验证的权威来源为 `zhangrh.shop` 仓库的 `docs/current/project.md` 与 `docs/current/deployment.md`。
-- 2026-10-18 已发布官网隐私政策的 [GitHub 镜像](../../PRIVACY.md)，提交 `53b80a6`；公开 raw 与本地文件逐字节一致（7,423 字节），公开 HTML 返回 200。镜像保留官网原文、日期和联系方式。
+- [本地隐私政策](../../PRIVACY.md) 与扩展告知已补充浮窗、拖动与位置保留规则。GitHub 镜像此前于 2026-10-18 核验；扩展内链接仍指向官网。发布 `1.2.0` 前须核对公开政策与本版告知的一致性。
 
 ## 有效决定
 
@@ -94,6 +103,7 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store]
 - 不支持自定义范围、按周/月聚合报表、跨网站汇总、导入、导出、分享、提醒、限制、登录或同步。
 - HTTP/HTTPS 主机权限覆盖范围较宽；代码只为用户配置的网站生成访问记录，但 Chrome 安装界面仍会展示宽泛访问范围。
 - 异常退出最多可能少计约一个 4 秒确认周期；恢复逻辑以最后确认时间截断，目标是只少计而不累计离线时间。
+- 如果系统没有发送窗口状态或可见性事件，心跳只能观测采样时的状态。两次采样之间短暂最小化并恢复可能无法识别；若检测到最小化，保守截断可能少计最后一段未确认时间。
 - 记录默认长期保留并依赖用户主动删除，没有自动过期策略。
 - session 标签注册防止正常工具栏操作产生重复分析页，但不会主动关闭用户手工创建的既有重复分析页。
 - 网站排序目前只支持鼠标、触摸或笔等指针操作，没有键盘排序入口；拖动靠近窄屏横向列表边缘时不会自动滚动，需先滚到目标区间再排序。
@@ -106,9 +116,17 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录核验 [Chrome Web Store]
 
 ## 验证证据
 
-### 自动验证
+### 本地浮窗验证（2026-12-19）
 
-2026-09-29 在当前代码运行：
+- `npm test`：182/182 通过，含最小化未通知时的暂停及恢复。以 `TZ=America/New_York` 另跑日期、计时模型及快照测试 11/11 通过。入口及 `src` 脚本语法、manifest JSON、`git diff --check` 通过。
+- `node scripts/verify-floating-timer.mjs`：隔离 Chrome for Testing `151.0.7922.34`，临时配置和合成页面。通过新增不补记、顶层单浮窗、秒数、滚动、网页全屏、拖动、子域名、子标签继承、切标签及最小化暂停、恢复、双向移窗、删除历史、异站隔离及位置保留验证。
+- 同版本隔离自动化补测：从 `chrome://extensions` 重载未打包扩展；确认独立同站标签不合并本次时长、缩放及刷新保留位置、浏览器全屏和 HTML 视频全屏正常、分析页与记录一致。强制停止 Worker 后心跳唤醒不新增访问；关闭并用同一临时配置重启浏览器，位置与历史保留，再进入时本次从零计时，无离线累计。
+- 仅在隔离环境模拟时间，未改系统时钟。连续观看 23:50–00:10 显示今日 10 分钟、本次 20 分钟；23:40–23:50 及 00:10–00:15 两段观看显示今日 5 分钟、本次 15 分钟。
+- 以上均非日常 Chrome 人工验收。无头浏览器可能报告多个窗口同时聚焦；系统切应用、真实锁屏仅有状态机测试，未实测操作系统接管的全屏模式。
+
+### 已发布版自动验证
+
+2026-09-29 在发布前代码运行：
 
 ```sh
 npm test
@@ -155,6 +173,7 @@ git diff --check
 
 - 扩展声明与权限：[`manifest.json`](../../manifest.json)
 - 事件、恢复与计时：[`background.js`](../../background.js)、[`tracker.js`](../../src/background/tracker.js)、[`runtime-machine.js`](../../src/domain/runtime-machine.js)
+- 浮窗：[`content.js`](../../content.js)、[`timer-view.js`](../../src/content/timer-view.js)、[`timer-messages.js`](../../src/background/timer-messages.js)、[隔离浏览器验证](../../scripts/verify-floating-timer.mjs)
 - 本地数据库：[`webtrace-db.js`](../../src/storage/webtrace-db.js)、[`tracking-repository.js`](../../src/storage/tracking-repository.js)
 - 分析页：[`analysis.html`](../../analysis.html)、[`controller.js`](../../src/analysis/controller.js)、[`view.js`](../../src/analysis/view.js)、[`trend-chart.js`](../../src/analysis/trend-chart.js)、[`site-reorder.js`](../../src/analysis/site-reorder.js)
 - 自动验收：[`webtrace-flow.test.js`](../../tests/webtrace-flow.test.js)、[`chrome-events.test.js`](../../tests/chrome-events.test.js)、[`analysis-view.test.js`](../../tests/analysis-view.test.js)

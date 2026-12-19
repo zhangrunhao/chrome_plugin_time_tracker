@@ -3,6 +3,8 @@ import { createAnalysisDataSource } from "../../src/analysis/data-source.js";
 import { registerChromeEvents } from "../../src/background/chrome-events.js";
 import { createSiteService } from "../../src/background/site-service.js";
 import { createTracker } from "../../src/background/tracker.js";
+import { createTimerMessages } from "../../src/background/timer-messages.js";
+import { createTimerPositionRepository } from "../../src/storage/timer-position-repository.js";
 import {
   getRollingDateRange,
   localDateKey,
@@ -42,6 +44,8 @@ function createFakeChromeBoundary() {
   const events = {
     webNavigationOnCommitted: createFakeEvent(),
     tabsOnCreated: createFakeEvent(),
+    tabsOnDetached: createFakeEvent(),
+    tabsOnAttached: createFakeEvent(),
     tabsOnRemoved: createFakeEvent(),
     tabsOnActivated: createFakeEvent(),
     windowsOnFocusChanged: createFakeEvent(),
@@ -66,7 +70,7 @@ function createFakeChromeBoundary() {
     [1, { id: 1, type: "normal", state: "normal", focused: true }],
   ]);
   let focusedWindowId = 1;
-  let idleState = "active";
+  const idleState = "active";
   let nextDocumentId = 2;
 
   function requireTab(tabId) {
@@ -124,7 +128,14 @@ function createFakeChromeBoundary() {
   const chrome = {
     webNavigation: { onCommitted: events.webNavigationOnCommitted },
     tabs: {
+      async sendMessage(tabId, message, options) {
+        if (message.type === "WEBTRACE_TIMER_PROBE" && options.frameId === 0) {
+          return { pageKey: requireTab(tabId).documentId };
+        }
+      },
       onCreated: events.tabsOnCreated,
+      onDetached: events.tabsOnDetached,
+      onAttached: events.tabsOnAttached,
       onRemoved: events.tabsOnRemoved,
       onActivated: events.tabsOnActivated,
       async get(tabId) {
@@ -170,6 +181,7 @@ function createFakeChromeBoundary() {
       },
     },
     runtime: {
+      id: "webtrace-test",
       onMessage: events.runtimeOnMessage,
       lastError: null,
       getURL(path = "") {
@@ -262,6 +274,17 @@ function createFakeChromeBoundary() {
       }
     },
 
+    async moveTab(tabId, newWindowId, { active, focused }) {
+      const tab = requireTab(tabId);
+      await events.tabsOnDetached.emit(tabId, { oldWindowId: tab.windowId });
+      tab.windowId = newWindowId;
+      tab.active = active;
+      windows.set(newWindowId, { id: newWindowId, type: "normal", state: "normal", focused });
+      if (focused) await this.focusWindow(newWindowId);
+      await events.tabsOnAttached.emit(tabId, { newWindowId });
+      if (active) await this.activateTab(tabId);
+    },
+
     async activateTab(tabId) {
       const tab = requireTab(tabId);
       for (const candidate of tabs.values()) {
@@ -283,18 +306,23 @@ function createFakeChromeBoundary() {
       await events.windowsOnFocusChanged.emit(windowId);
     },
 
-    async setVisible(tabId, visible) {
+    pageMessage(tabId, message, overrides = {}) {
       const tab = requireTab(tabId);
-      tab.visible = visible === true;
-      await events.runtimeOnMessage.emit(
-        { type: "WEBTRACE_PAGE_VISIBILITY", visible: visible === true },
-        {
-          tab: { id: tab.id, windowId: tab.windowId },
-          documentId: tab.documentId,
-          url: tab.url,
-        },
-      );
+      return dispatchRuntimeMessage({ pageKey: tab.documentId, ...message }, {
+        id: chrome.runtime.id,
+        frameId: 0,
+        tab: { id: tab.id, windowId: tab.windowId },
+        documentId: tab.documentId,
+        url: tab.url,
+        ...overrides,
+      });
+    },
+
+    async setVisible(tabId, visible) {
+      requireTab(tabId).visible = visible;
+      const response = await this.pageMessage(tabId, { type: "WEBTRACE_PAGE_VISIBILITY", visible });
       await drainLifecycle();
+      return response;
     },
 
     confirm(tabId) {
@@ -343,6 +371,10 @@ export async function createWebTraceHarness({ now }) {
 
   registerChromeEvents({
     chrome: chromeBoundary.chrome,
+    timerMessages: createTimerMessages({
+      chrome: chromeBoundary.chrome, tracker, trackingRepository, clock,
+      positions: createTimerPositionRepository(localStorage),
+    }),
     tracker,
     siteService,
     clock,
@@ -373,6 +405,10 @@ export async function createWebTraceHarness({ now }) {
       return chromeBoundary.createTab(input);
     },
 
+    moveTab(tabId, newWindowId, options) {
+      return chromeBoundary.moveTab(tabId, newWindowId, options);
+    },
+
     activateTab(tabId) {
       return chromeBoundary.activateTab(tabId);
     },
@@ -381,9 +417,15 @@ export async function createWebTraceHarness({ now }) {
       return chromeBoundary.focusWindow(windowId);
     },
 
+    setWindowStateSilently(windowId, state) {
+      return chromeBoundary.chrome.windows.update(windowId, { state });
+    },
+
     setVisible(tabId, visible) {
       return chromeBoundary.setVisible(tabId, visible);
     },
+
+    pageMessage: chromeBoundary.pageMessage,
 
     confirm(tabId) {
       return chromeBoundary.confirm(tabId);

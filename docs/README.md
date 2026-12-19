@@ -16,6 +16,9 @@
 
 ## 最近完成
 
+- [`2026-12-19-webtrace-floating-timer-spec.md`](archive/2026-12/2026-12-19-webtrace-floating-timer-spec.md)：网页内展示今日与本次有效观看时长，按网站记忆浮窗位置，跨窗口继续计时。
+- [`2026-12-19-webtrace-floating-timer-plan.md`](archive/2026-12/2026-12-19-webtrace-floating-timer-plan.md)：本地实现、最小化漏报修复和独立浏览器自动验收记录。
+
 - [`2026-09-03-webtrace-store-release-spec.md`](archive/2026-09/2026-09-03-webtrace-store-release-spec.md)：已完成的 WebTrace 商店发布准备、公开页面、隐私披露与品牌素材规格。
 - [`2026-09-03-webtrace-store-release-plan.md`](archive/2026-09/2026-09-03-webtrace-store-release-plan.md)：已执行并归档的 WebTrace 扩展、品牌素材、发布资料、打包与验证计划。
 - [`2026-09-02-webtrace-v1-1-spec.md`](archive/2026-09/2026-09-02-webtrace-v1-1-spec.md)：已完成的 WebTrace V1.1 固定 14 日分析页、折线图与持续统计规格。

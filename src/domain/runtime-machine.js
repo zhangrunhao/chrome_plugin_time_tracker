@@ -105,7 +105,7 @@ export function deriveActiveVisitId(state, sites) {
   }
 
   const tabId = state.activeTabByWindow[windowKey];
-  const tab = tabId === undefined ? null : state.tabs[String(tabId)];
+  const tab = state.tabs[String(tabId)] ?? null;
   if (
     tab === null ||
     tab.windowId !== state.focusedWindowId ||
@@ -277,6 +277,33 @@ export function reduceRuntimeEvent(state, event, { sites, idFactory }) {
       break;
     }
 
+    case "TAB_DETACHED": {
+      const tab = tabs[String(event.tabId)];
+      if (tab?.windowId !== event.oldWindowId) break;
+      if (activeTabByWindow[String(event.oldWindowId)] === event.tabId) {
+        removeActiveWindow(event.oldWindowId);
+      }
+      // The old window can close before Chrome announces the destination.
+      setTab({ ...tab, windowId: null });
+      break;
+    }
+
+    case "TAB_ATTACHED": {
+      const tab = tabs[String(event.tabId)];
+      if (!tab) break;
+      const windowId = event.newWindowId;
+      setTab({ ...tab, windowId });
+      setWindowState(windowId, normalizeWindowState(event.windowState));
+      if (event.active) {
+        setActiveTab(windowId, event.tabId);
+      } else if (activeTabByWindow[String(windowId)] === event.tabId) {
+        removeActiveWindow(windowId);
+      }
+      if (event.focused) focusedWindowId = windowId;
+      else if (focusedWindowId === windowId) focusedWindowId = null;
+      break;
+    }
+
     case "TAB_REMOVED": {
       const tab = tabs[String(event.tabId)];
       removeTab(event.tabId);
@@ -317,6 +344,9 @@ export function reduceRuntimeEvent(state, event, { sites, idFactory }) {
 
     case "PAGE_VISIBILITY": {
       const tab = tabs[String(event.tabId)];
+      if (event.windowId === tab.windowId && event.windowState) {
+        setWindowState(tab.windowId, normalizeWindowState(event.windowState));
+      }
       setTab({ ...tab, visible: event.visible === true });
       break;
     }
@@ -422,7 +452,9 @@ export function reduceRuntimeEvent(state, event, { sites, idFactory }) {
 
   if (previousActiveVisitId !== nextActiveVisitId) {
     if (previousActiveVisitId !== null && !endedVisitIds.includes(previousActiveVisitId)) {
-      effects.push({ type: "PAUSE_INTERVAL", visitId: previousActiveVisitId, at });
+      // A heartbeat that discovers a missed minimize cannot confirm the preceding gap.
+      const missedMinimize = event.type === "PAGE_VISIBILITY" && event.windowState === "minimized";
+      effects.push({ type: missedMinimize ? "PAUSE_AT_CONFIRMATION" : "PAUSE_INTERVAL", visitId: previousActiveVisitId, at });
     }
     if (nextActiveVisitId !== null) {
       effects.push({ type: "START_INTERVAL", visitId: nextActiveVisitId, at });

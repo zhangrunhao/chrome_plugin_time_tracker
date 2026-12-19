@@ -1,6 +1,8 @@
 import { registerChromeEvents } from "./src/background/chrome-events.js";
 import { createSiteService } from "./src/background/site-service.js";
 import { createTracker } from "./src/background/tracker.js";
+import { createTimerMessages, invalidateTimers } from "./src/background/timer-messages.js";
+import { createTimerPositionRepository } from "./src/storage/timer-position-repository.js";
 import { createSessionRepository } from "./src/storage/session-repository.js";
 import { createSiteRepository } from "./src/storage/site-repository.js";
 import { createTrackingRepository } from "./src/storage/tracking-repository.js";
@@ -119,8 +121,10 @@ const trackingRepositoryReady = storageAccessReady
   .then(() => openWebTraceDb(globalThis.indexedDB))
   .then(createTrackingRepository);
 
+const trackingRepository = deferredTrackingRepository(trackingRepositoryReady);
 const tracker = createTracker({
-  trackingRepository: deferredTrackingRepository(trackingRepositoryReady),
+  trackingRepository,
+  onTimerInvalidated: tabIds => invalidateTimers(chromeApi, tabIds),
   siteRepository,
   sessionRepository,
   browserSnapshot: createChromeBrowserSnapshot(chromeApi),
@@ -147,6 +151,10 @@ registerChromeEvents({
   tracker,
   siteService,
   clock,
+  timerMessages: createTimerMessages({
+    chrome: chromeApi, tracker, trackingRepository, clock,
+    positions: createTimerPositionRepository(chromeApi.storage.local),
+  }),
   lifecycleReady: backgroundReady,
   reportError,
 });

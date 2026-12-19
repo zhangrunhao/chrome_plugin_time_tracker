@@ -2,6 +2,85 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createWebTraceHarness } from "./helpers/webtrace-harness.js";
 
+test("moving to a background window and focusing it continues the visit without reload", async t => {
+  const harness = await createWebTraceHarness({ now: 1_000 });
+  t.after(() => harness.close());
+  const site = await harness.addSite({ name: "B", input: "bilibili.com" });
+  await harness.navigate(1, "https://www.bilibili.com/");
+  await harness.setVisible(1, true);
+  harness.advanceTo(5_000);
+  await harness.moveTab(1, 2, { active: true, focused: false });
+  harness.advanceTo(13_000);
+  await harness.focusWindow(2);
+  harness.advanceTo(17_000);
+  await harness.confirm(1);
+  assert.deepEqual((await harness.getReport(site.id)).todaySummary, { openCount: 1, activeMs: 8_000 });
+});
+
+test("a visible heartbeat cannot count a silently minimized window and resumes without backfill", async t => {
+  const h = await createWebTraceHarness({ now: 1_000 });
+  t.after(() => h.close());
+  const site = await h.addSite({ name: "B", input: "bilibili.com" });
+  await h.navigate(1, "https://www.bilibili.com/");
+  await h.confirm(1);
+  h.advanceTo(5_000);
+  assert.equal((await h.confirm(1)).data.visitMs, 4_000);
+
+  // No onBoundsChanged, onFocusChanged or document.hidden transition.
+  await h.setWindowStateSilently(1, "minimized");
+  h.advanceTo(9_000);
+  const paused = (await h.confirm(1)).data;
+  assert.equal(paused.running, false);
+  assert.equal(paused.visitMs, 4_000);
+  h.advanceTo(13_000);
+  assert.equal((await h.confirm(1)).data.todayMs, 4_000);
+
+  await h.setWindowStateSilently(1, "normal");
+  h.advanceTo(17_000);
+  assert.equal((await h.confirm(1)).data.running, true);
+  h.advanceTo(21_000);
+  assert.equal((await h.confirm(1)).data.visitMs, 8_000);
+  assert.deepEqual((await h.getReport(site.id)).todaySummary, { openCount: 1, activeMs: 8_000 });
+});
+
+test("only current top-level content can read the timer or update its own site position", async t => {
+  const h = await createWebTraceHarness({ now: 1_000 });
+  t.after(() => h.close());
+  const site = await h.addSite({ name: "知乎", input: "zhihu.com" });
+  const read = { type: "WEBTRACE_TIMER_READ" };
+  const position = { xEdge: "left", yEdge: "bottom", dx: 10, dy: 32 };
+  const save = { type: "WEBTRACE_TIMER_POSITION_SET", position };
+  assert.deepEqual(await h.confirm(1), { ok: true, data: null });
+  await h.navigate(1, "https://example.org/");
+  await h.navigate(1, "https://www.zhihu.com/first");
+  await h.confirm(1);
+  h.advanceTo(5_000);
+  const snapshot = { at: 5_000, running: true, todayMs: 4000, visitMs: 4000, position: null };
+  assert.deepEqual(await h.confirm(1), { ok: true, data: snapshot });
+  h.advanceTo(6_000);
+  for (const [sender, fields] of [
+    [{ frameId: 1 }, {}], [{ id: "other" }, {}], [{ documentId: "stale" }, {}],
+    [{ url: "https://bilibili.com/" }, {}], [{ documentId: undefined }, { pageKey: "old" }],
+    [{}, { siteId: "other" }], [{}, { visitId: "other" }], [{}, { tabId: 2 }],
+  ]) {
+    for (const message of [read, save]) {
+      const reply = await h.pageMessage(1, { ...message, ...fields }, sender);
+      assert.ok(!reply?.ok || reply.data === null);
+    }
+  }
+  assert.deepEqual(await h.pageMessage(1, read, { documentId: undefined }), { ok: true, data: snapshot });
+  assert.equal((await h.getVisits(site.id))[0].lastConfirmedAt, 5_000);
+  assert.deepEqual(await h.pageMessage(1, save), { ok: true, data: true });
+  await h.deleteHistory(site.id);
+  assert.deepEqual(await h.pageMessage(1, read), { ok: true, data: null });
+  assert.notEqual((await h.pageMessage(1, save))?.data, true);
+  await h.navigate(1, "https://example.org/");
+  await h.navigate(1, "https://zhuanlan.zhihu.com/new");
+  assert.deepEqual((await h.confirm(1)).data, {
+    at: 6_000, running: true, todayMs: 0, visitMs: 0, position,
+  });
+});
+
 function reportTotals(report) {
   return report.days.reduce(
     (totals, day) => ({

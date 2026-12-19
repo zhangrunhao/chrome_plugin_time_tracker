@@ -6,6 +6,8 @@ import {
   WEBTRACE_DELETE_SITE_HISTORY,
   WEBTRACE_PAGE_VISIBILITY,
   WEBTRACE_REORDER_SITES,
+  WEBTRACE_TIMER_POSITION_SET,
+  WEBTRACE_TIMER_READ,
 } from "../shared/protocol.js";
 
 function ignoreRejection(promise) {
@@ -143,6 +145,7 @@ export function registerChromeEvents({
   chrome,
   tracker,
   siteService,
+  timerMessages,
   clock,
   lifecycleReady,
   reportError = () => {},
@@ -201,6 +204,24 @@ export function registerChromeEvents({
     at: clock.now(),
   }));
 
+  chrome.tabs.onDetached.addListener((tabId, { oldWindowId }) => enqueue({
+    type: "TAB_DETACHED", tabId, oldWindowId, at: clock.now(),
+  }));
+
+  chrome.tabs.onAttached.addListener((tabId, { newWindowId }) => {
+    const at = clock.now();
+    return reserveLifecycle(async () => {
+      const [tab, window] = await Promise.all([
+        chrome.tabs.get(tabId), chrome.windows.get(newWindowId),
+      ]).catch(() => []); // A later move or close may already have removed the destination.
+      if (!window || tab?.windowId !== newWindowId) return;
+      await tracker.dispatch({
+        type: "TAB_ATTACHED", tabId, newWindowId, at,
+        active: tab.active, focused: window.focused, windowState: window.state,
+      });
+    });
+  });
+
   chrome.tabs.onRemoved.addListener(tabId => {
     ignoreRejection(forgetAnalysisPage(chrome, tabId));
     return enqueue({
@@ -256,18 +277,16 @@ export function registerChromeEvents({
       return false;
     }
 
-    if (
-      message?.type === WEBTRACE_PAGE_VISIBILITY &&
-      Number.isInteger(sender?.tab?.id)
-    ) {
-      enqueue({
-        type: "PAGE_VISIBILITY",
-        tabId: sender.tab.id,
-        documentId: sender.documentId ?? null,
-        visible: message.visible === true,
-        at: clock.now(),
-      });
-      return false;
+    if ([WEBTRACE_PAGE_VISIBILITY, WEBTRACE_TIMER_READ, WEBTRACE_TIMER_POSITION_SET].includes(message?.type)) {
+      if (!Number.isInteger(sender?.tab?.id)) return false;
+      const at = clock.now();
+      const result = reserveLifecycle(() => timerMessages.handle(message, sender, at));
+      if (message.type === WEBTRACE_PAGE_VISIBILITY && !message.visible) return false;
+      result.then(
+        data => sendResponse(createSuccessResponse(data)),
+        () => sendResponse(createErrorResponse(null)),
+      );
+      return true;
     }
 
     const command = siteCommandFor(message, siteService);

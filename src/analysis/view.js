@@ -261,7 +261,7 @@ export function createAnalysisView({
     );
     const warning = element(document, "p", {
       className: "danger-copy",
-      text: "现有访问记录会永久删除且无法撤销。网站配置会保留；删除后网站仍会持续统计，新访问会再次产生记录。",
+      text: "现有访问记录会永久删除且无法撤销。当前计时浮窗会消失，网站配置和浮窗位置会保留。删除后网站仍会持续统计，新访问会再次产生记录。",
     });
     const actions = element(document, "div", { className: "dialog-actions" });
     actions.append(
@@ -337,7 +337,8 @@ export function createAnalysisView({
     });
     const disclosureDetails = element(document, "ul");
     for (const text of [
-      "全部仅保存在当前 Chrome 配置文件的本机存储中；记录默认长期保留，可按网站永久删除历史，卸载扩展会移除扩展本地数据。",
+      "网页浮窗显示本站今日和本次有效观看时长。拖动后按网站记住浮窗位置（靠边方向和距离），再次拖动可覆盖，不保存拖动轨迹。",
+      "全部仅保存在当前 Chrome 配置文件的本机存储中，默认长期保留。按网站删除历史会保留配置和浮窗位置，卸载扩展会移除扩展本地数据。",
       "不保存完整 URL、路径、查询参数、页面标题、网页内容、输入内容或 Cookie。",
       "不上传、不出售、不用于广告，也不与第三方共享。",
     ]) {
