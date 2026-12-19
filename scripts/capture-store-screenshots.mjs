@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const MINUTE_MS = 60_000;
@@ -9,27 +9,9 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const screenshotDirectory = join(projectRoot, "store-assets", "screenshots");
 
 const DEMO_SITES = Object.freeze([
-  {
-    id: "site-github",
-    name: "GitHub",
-    domain: "github.com",
-    enabled: true,
-    createdAt: Date.parse("2026-08-01T09:00:00+08:00"),
-  },
-  {
-    id: "site-mdn",
-    name: "MDN Web Docs",
-    domain: "developer.mozilla.org",
-    enabled: true,
-    createdAt: Date.parse("2026-08-01T09:01:00+08:00"),
-  },
-  {
-    id: "site-wikipedia",
-    name: "Wikipedia",
-    domain: "wikipedia.org",
-    enabled: true,
-    createdAt: Date.parse("2026-08-01T09:02:00+08:00"),
-  },
+  { id: "trail", name: "山野手记", domain: "shanji-demo.org" },
+  { id: "books", name: "纸间书房", domain: "paper-demo.net" },
+  { id: "code", name: "代码手册", domain: "code-demo.org" },
 ]);
 
 function localDayStart(now, daysAgo) {
@@ -79,8 +61,8 @@ export function buildDemoVisits(now = Date.now()) {
         openedAt = latestEndedAt - (activeMinutes + 7) * MINUTE_MS;
       }
       visits.push(buildClosedVisit({
-        id: `github-${daysAgo}-${index}`,
-        siteId: "site-github",
+        id: `trail-${daysAgo}-${index}`,
+        siteId: "trail",
         openedAt,
         activeMinutes,
       }));
@@ -88,10 +70,10 @@ export function buildDemoVisits(now = Date.now()) {
   }
 
   for (const [siteId, dayOffset, activeMinutes] of [
-    ["site-mdn", 1, 38],
-    ["site-mdn", 4, 24],
-    ["site-wikipedia", 2, 19],
-    ["site-wikipedia", 7, 31],
+    ["books", 1, 38],
+    ["books", 4, 24],
+    ["code", 2, 19],
+    ["code", 7, 31],
   ]) {
     const openedAt = localDayStart(now, dayOffset) + (13 * 60 + dayOffset * 9) * MINUTE_MS;
     visits.push(buildClosedVisit({
@@ -108,8 +90,13 @@ export function buildDemoVisits(now = Date.now()) {
 async function seedSyntheticData(page, now) {
   const visits = buildDemoVisits(now);
   await page.evaluate(async ({ sites, seededVisits }) => {
-    await chrome.storage.local.clear();
-    await chrome.storage.local.set({ webtraceSitesV1: sites });
+    // Register through the background so its live tracker sees the same sites.
+    const ids = new Map();
+    for (const { id, name, domain } of sites) {
+      const result = await chrome.runtime.sendMessage({ type: "WEBTRACE_ADD_SITE", name, input: domain });
+      if (!result?.ok) throw new Error(`Cannot register sample site: ${name}`);
+      ids.set(id, result.data.id);
+    }
 
     const database = await new Promise((resolve, reject) => {
       const request = indexedDB.open("webtrace", 1);
@@ -118,9 +105,8 @@ async function seedSyntheticData(page, now) {
     });
     const transaction = database.transaction("visits", "readwrite");
     const visitStore = transaction.objectStore("visits");
-    visitStore.clear();
     for (const visit of seededVisits) {
-      visitStore.put(visit);
+      visitStore.put({ ...visit, siteId: ids.get(visit.siteId) });
     }
     await new Promise((resolve, reject) => {
       transaction.oncomplete = resolve;
@@ -131,7 +117,38 @@ async function seedSyntheticData(page, now) {
   }, { sites: DEMO_SITES, seededVisits: visits });
 }
 
+async function captureFloatingTimer(context, page) {
+  // A 2× screen keeps the actual 180px floating timer readable at store thumbnail size.
+  const cdp = await context.newCDPSession(page);
+  const url = `https://${DEMO_SITES[0].domain}/sunrise`;
+  await page.route(url, route => route.fulfill({
+    path: join(projectRoot, "scripts", "fixtures", "reading.html"), contentType: "text/html; charset=utf-8",
+  }));
+  await page.goto(url);
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 640, height: 400, deviceScaleFactor: 2, mobile: false,
+  });
+  await page.locator("html > div").waitFor({ state: "visible" });
+  // Capture only once the extension itself has populated and advanced both counters.
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
+    const html = root.children.find(node => node.nodeName === "HTML");
+    const shadow = html.children.find(node => node.shadowRoots)?.shadowRoots[0];
+    const cells = shadow?.children[0]?.children ?? [];
+    const [today, visit] = cells.filter(cell => cell.nodeName === "TIME").map(cell => cell.children[0].nodeValue);
+    if (today && visit && today >= visit && visit >= "00:00:05") {
+      const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+      await writeFile(join(screenshotDirectory, "03-floating-timer-1280x800.png"), Buffer.from(data, "base64"));
+      console.log(`Floating timer: today ${today}, visit ${visit}`);
+      return;
+    }
+    await page.waitForTimeout(250);
+  }
+  throw new Error("The live floating timer did not advance");
+}
+
 async function captureStoreScreenshots() {
+  const extensionRoot = process.argv[2] ? resolve(process.argv[2]) : projectRoot;
   await mkdir(screenshotDirectory, { recursive: true });
   const profileDirectory = await mkdtemp(join(tmpdir(), "webtrace-store-profile-"));
   let context;
@@ -146,14 +163,15 @@ async function captureStoreScreenshots() {
       locale: "zh-CN",
       timezoneId: "Asia/Shanghai",
       args: [
-        `--disable-extensions-except=${projectRoot}`,
-        `--load-extension=${projectRoot}`,
+        `--disable-extensions-except=${extensionRoot}`,
+        `--load-extension=${extensionRoot}`,
       ],
     });
 
     let [serviceWorker] = context.serviceWorkers();
     serviceWorker ??= await context.waitForEvent("serviceworker");
     const extensionId = new URL(serviceWorker.url()).host;
+    await context.route(/^https?:/, route => route.abort());
     const page = await context.newPage();
     const runtimeErrors = [];
     page.on("pageerror", error => runtimeErrors.push(error.message));
@@ -164,24 +182,28 @@ async function captureStoreScreenshots() {
     });
 
     await page.goto(`chrome-extension://${extensionId}/analysis.html`);
+    await page.getByRole("button", { name: "管理网站" }).click();
+    const manager = page.locator("#site-manager");
+    await manager.locator('input[name="name"]').fill(DEMO_SITES[0].name);
+    await manager.locator('input[name="input"]').fill(DEMO_SITES[0].domain);
+    await manager.locator('input[name="input"]').blur();
+    await page.screenshot({
+      path: join(screenshotDirectory, "02-add-site-1280x800.png"),
+      animations: "disabled",
+    });
+    await manager.getByRole("button", { name: "关闭" }).click();
     await seedSyntheticData(page, Date.now());
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#summary .summary-value").first().waitFor();
-    await page.waitForFunction(() => (
-      document.querySelector("#site-list")?.textContent?.includes("GitHub") === true
-    ));
+    await page.locator(".site-option").filter({ hasText: DEMO_SITES[0].name }).waitFor();
+    await page.locator(".chart-point").first().waitFor();
 
     await page.screenshot({
       path: join(screenshotDirectory, "01-dashboard-1280x800.png"),
       animations: "disabled",
     });
 
-    await page.getByRole("button", { name: "管理网站" }).click();
-    await page.locator("#site-manager").waitFor({ state: "visible" });
-    await page.screenshot({
-      path: join(screenshotDirectory, "02-add-site-1280x800.png"),
-      animations: "disabled",
-    });
+    await captureFloatingTimer(context, page);
 
     if (runtimeErrors.length > 0) {
       throw new Error(`Browser errors during capture:\n${runtimeErrors.join("\n")}`);

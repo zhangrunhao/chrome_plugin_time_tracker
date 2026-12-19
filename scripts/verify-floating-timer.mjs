@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+// Pass an extracted store ZIP directory to verify the actual release artifact.
+const root = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL("../", import.meta.url));
 const domain = "demo-site-123456.org";
 const second = "demo-site-234567.org";
 const other = "https://example.org/";

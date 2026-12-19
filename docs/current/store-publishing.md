@@ -1,8 +1,16 @@
 # Chrome Web Store 发布手册
 
-> 2026-12-19（Asia/Shanghai）：仓库版本 `1.2.0` 新增网页计时浮窗，以下可复制文案已相应调整。尚未更新商店、官网或发布包，外部状态本次未核验。公开版本、截图、验收记录和已勾选清单仅对应此前发布的 1.1.0，不代表浮窗已经上线。
+> 2026-12-19（Asia/Shanghai）：`1.2.0` 的 ZIP 和三张截图已准备并验证，未上传、未提交审核。无登录核验[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)仍为 `1.1.0`，公开披露项为 Web history。请更新原条目，不要创建新扩展。
 
-`1.2.0` 尚未打包或提交审核。发布前须重拍告知截图、核对公开中英政策及数据分类，并验收新包。保留已发布的 `1.1.0` ZIP，不覆盖旧包。
+## 1.2.0 提交前检查
+
+- [x] 发布包 `release/webtrace-1.2.0.zip`：109,057 字节，SHA-256 `2dbf70dd87c6da8906c16bd21a07cea8755f0de7c3f179a23bfd9c0cc8f27e85`。35 个运行文件与 `23dd22b` 逐字节一致；权限、匹配范围和最低版本与 1.1.0 一致。旧 ZIP 保留。
+- [x] 对实际解压目录运行 `node scripts/verify-floating-timer.mjs <解压目录>`，在隔离 Chrome for Testing 151.0.7922.34 验证计时、暂停恢复、全屏、拖动、双向移窗和删除。用同一解压目录生成并目视检查三张 1280×800 RGB 截图。
+- [x] 商店使用的 GitHub 主页、Issues 和隐私政策均无登录返回 200；公开 raw 政策与 `PRIVACY.md` 逐字节一致（8,980 字节，2026-12-19）。
+- [x] WebTrace 官网本地构建已核对：支持页注明 1.2.0 版本要求，新版中英隐私正文与扩展仓库一致。
+- [ ] 确认扩展内链接的官网中英隐私页也已同步 2026-12-19 版本。线上上次核验（2026-12-19）仍为 2026-09-29 版。
+- [ ] 登录[开发者后台](https://chrome.google.com/webstore/devconsole/)，在原条目上传 ZIP，更新下方描述、三张截图、测试说明和权限理由；核实数据类别、URL、发布范围及审核通过后的发布方式。
+- [ ] 只有 Dashboard 返回提交成功且确认 `Pending review` 后才记录已送审；商店页面显示 1.2.0 后才记录已上线。
 
 WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 返回 HTTP 200，页面名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持 `efpighgeknabppbmfjpkfmebmnmckpgj`；商店三链接继续使用 GitHub，官网和扩展内隐私链接保留。
 
@@ -58,13 +66,15 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store]
 详细描述：
 
 ```text
-WebTrace 是一款本地优先的网站时间追踪器，帮助你了解自己每天打开特定网站多少次，以及真正查看了多久。
+WebTrace 只统计你添加的网站。浏览时，网页浮窗每秒显示「今日」和「本次」有效观看时长；点击扩展图标，就能查看每天打开网站的次数和使用趋势。
+
+1.2.0 新增可拖动的网页计时浮窗，并修复将标签页移到其他窗口后计时停止、部分窗口最小化时仍计时的问题。「今日」按网站累计，到本地午夜归零；「本次」在切换到其他应用时暂停，回来继续，跨午夜不清零。
 
 主要功能：
 • 自行添加需要统计的网站名称、域名或 HTTP/HTTPS 页面地址
 • 区分新的有效打开与刷新、站内跳转和同站子标签继承
 • 仅在目标标签页活动、Chrome 窗口位于前台、页面可见且设备未锁屏时累计有效时长
-• 在配置网站的网页上查看今日及本次有效观看时长，拖动浮窗后按网站记忆位置
+• 拖动浮窗避开正文，每个网站分别记住位置，子域名共享位置
 • 查看今日打开次数和有效使用时长
 • 在同一张图查看打开次数与有效时长，默认展示最近 14 天，支持按周回看更早记录和一键回到最新
 • 悬停折线或图例，突出对应指标及每日数值；日期浮层显示完整日期
@@ -82,11 +92,11 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 
 ### 图片上传顺序
 
-1. 商店图标：`images/icon_128.png`
-2. 本地统计仪表盘：`store-assets/screenshots/01-dashboard-1280x800.png`
-3. 采集前隐私告知：`store-assets/screenshots/02-add-site-1280x800.png`
-4. Small promo tile：`store-assets/promo/small-promo-440x280.png`
-5. Promotional video 和 Marquee promo tile：当前留空。
+1. [网页计时浮窗](../../store-assets/screenshots/03-floating-timer-1280x800.png)：1.2.0 新功能，示例阅读页上的真实计时器。
+2. [本地统计仪表盘](../../store-assets/screenshots/01-dashboard-1280x800.png)：今日概览与 14 天双线趋势。
+3. [添加网站及隐私告知](../../store-assets/screenshots/02-add-site-1280x800.png)：位置偏好、删除边界与主动确认。
+
+商店图标沿用 `images/icon_128.png`，Small promo tile 沿用 `store-assets/promo/small-promo-440x280.png`；视频与 Marquee promo tile 留空。
 
 ## Privacy practices 可复制字段
 
@@ -137,7 +147,7 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 ### 数据类别与使用
 
 - 必须勾选：`Web history / browsing activity`。主域名、打开/结束时间与观看时长属于网站浏览活动；即使仅存本机也必须披露。
-- `User activity`：旧版未勾选。浮窗临时处理拖动指针坐标，仅保存网站标识、靠边方向和距离。提交前须按当时 Dashboard 定义重新判断，不沿用旧结论。
+- `User activity`：旧版未勾选。浮窗仅在拖动时临时处理指针坐标，松开后保存网站标识、靠边方向与距离，不保存轨迹。若后台定义包含此类鼠标位置处理，应一并勾选；不能因只在本机处理而省略披露。登录后核对实际字段再提交。
 - `Website content`：本地版只操作浮窗和必要的挂载结构，不采集或保存正文、图片、音视频、表单输入或页面标题。提交前核对该项。
 - 不勾选：身份、认证、个人通信、位置、财务、健康及其他用户内容类别。
 - 数据传输：没有。无开发者服务器、分析服务、广告服务、账号同步或第三方接收方。
@@ -165,13 +175,14 @@ WebTrace 不需要账号、付费或测试凭据。No login or test credentials 
 
 ## 打包与审计
 
-在仓库根目录生成包：
+在仓库根目录，确认运行文件与目标提交相同且不覆盖已验收的包，只加入已跟踪的运行文件。若已有通过验收的 ZIP，直接核对校验值，不要重复打包：
 
 ```sh
+set -eo pipefail
 mkdir -p release
-zip -FS -r release/webtrace-1.2.0.zip \
-  manifest.json background.js content.js analysis.html analysis.css analysis.js \
-  src vendor images
+test ! -e release/webtrace-1.2.0.zip
+git diff --exit-code 23dd22b -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images
+git ls-tree -r --name-only 23dd22b -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images | zip -X -q -9 release/webtrace-1.2.0.zip -@
 ```
 
 ZIP 根目录必须直接包含 `manifest.json`。上传前执行：
@@ -214,7 +225,7 @@ unzip -Z1 release/webtrace-1.2.0.zip | sort
 
 ## 官方依据
 
-外部要求最后核验于 2026-09-29：
+2026-12-19 核对公开的[更新流程](https://developer.chrome.com/docs/webstore/update)、[截图规范](https://developer.chrome.com/docs/webstore/images)、商店字段、隐私披露与本地数据 FAQ。开发者后台实际表单尚未在登录状态核验。
 
 - [Store Listing 字段与图片](https://developer.chrome.com/docs/webstore/cws-dashboard-listing)
 - [Privacy practices 填写](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)

@@ -1,10 +1,10 @@
 # 项目当前状态
 
-> 最后更新：2026-12-19（Asia/Shanghai，仓库版本 1.2.0）。本次未更新商店、发布包或官网；外部状态见各项核验日期。
+> 最后更新：2026-12-19（Asia/Shanghai，1.2.0 发布准备）。ZIP 和商店截图已验收，尚未提交商店审核。
 
 当前 WebTrace 支持配置多个网站，在本机记录有效打开和有效观看时长；分析页显示今日概览、每屏 14 个本地日的双线趋势和选中日期的逐次访问明细。时间轴支持每次前后移动一周和回到最新；悬停某条线会突出该指标及每天数值，浮层只显示完整日期。左侧网站列表支持长按排序，添加网站前显著披露本地数据处理并要求主动确认。本地开发版还支持按网站记忆位置的网页计时浮窗及跨窗口移动后继续计时。2026-12-19 自动测试 182/182 通过，按用户选择以独立浏览器自动验收本次浮窗变更，未操作日常 Chrome。
 
-仓库版本 `1.2.0` 尚未提交商店审核。上次核验的商店版本 `1.1.0` 不含浮窗。2026-10-19 无登录核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：HTTP 200，名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持不变；最终 ZIP 与既有功能验收边界不变，本次未重复扩展功能验收。
+2026-12-19 核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 仍显示 `1.1.0`（更新日期 October 19, 2026），不含浮窗。`1.2.0` 沿用原条目和权限范围。
 
 ## 内容边界
 
@@ -77,15 +77,16 @@
 
 ### 商店发布材料
 
-- `store-assets/` 包含两张由真实扩展页面生成的 1280×800 截图和一张 440×280 宣传图；截图只使用 `github.com`、`developer.mozilla.org`、`wikipedia.org` 等合成配置与合成访问时间。
+- `store-assets/` 包含三张 1280×800 RGB 截图和一张 440×280 宣传图。截图来自实际解压的 1.2.0，展示示例网页上的真实浮窗、分析页及新版隐私告知。网站和历史均为合成数据，未访问示例域名。
 - `npm run capture:store` 使用 Playwright 自带 Chromium 和临时隔离 profile 重现截图，结束后删除 profile；不读取日常 Chrome 数据。
 - `npm run render:icons` 从可审查的平面母版重现四种图标；宣传图母版由内置 ImageGen 生成，最终素材保存在仓库。
 - [`store-publishing.md`](store-publishing.md) 是商店标题、摘要、详细描述、分类、语言、单一用途、权限理由、隐私实践、URL、测试说明和提交步骤的当前来源。
+- 候选包 `release/webtrace-1.2.0.zip` 已通过压缩包完整性、35 个运行文件与提交 `23dd22b` 的逐字节比对、解压后脚本语法及独立浏览器回归。校验值与送审前检查见[发布手册](store-publishing.md#120-提交前检查)。
 - 已发布版本的包为 `release/webtrace-1.1.0.zip`，30 个文件、101,723 字节，SHA-256 为 `a50fa052c4dcf26149ccf2b656de392b4b37843040ce3aaee860b93b83c62cf4`（2026-09-29）。全部文件逐字节匹配提交 `f2bcd90` 中的运行文件，包含当前时间轴实现和文案；只含六个入口文件、`src`、`vendor` 和四种图标，`release/` 由 Git 忽略。
 - 2026-10-19 无登录核验公开[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：WebTrace `1.1.0` 已提供安装，更新日期为 October 19, 2026。商店链接使用 GitHub；详细发布资料见 [`store-publishing.md`](store-publishing.md)。
 - `zhangrh.shop` 已公开部署[主页](https://zhangrh.shop/webtrace/)、[支持页](https://zhangrh.shop/webtrace/support/)和[隐私政策](https://zhangrh.shop/webtrace/privacy/)；2026-09-29 发布后，隔离 Chromium `151.0.7922.34` 在 1280×800 与 390×844 视口核验新文案、政策日期和截图，无鉴权、404、横向溢出、图片加载失败或控制台错误、警告。公网 HTML 与静态资源内容和本地发布产物一致。
 - 2026-09-29 官网首页、支持、中英隐私政策、Hub 作品卡及合成截图均已上线；文案说明默认最近 14 天与按周回看，数据处理范围不变。官网内容和发布验证的权威来源为 `zhangrh.shop` 仓库的 `docs/current/project.md` 与 `docs/current/deployment.md`。
-- [本地隐私政策](../../PRIVACY.md) 与扩展告知已补充浮窗、拖动与位置保留规则。GitHub 镜像此前于 2026-10-18 核验；扩展内链接仍指向官网。发布 `1.2.0` 前须核对公开政策与本版告知的一致性。
+- 2026-12-19 核验商店的 GitHub 主页、支持和隐私链接均返回 200，公开 raw 政策与[本地隐私政策](../../PRIVACY.md)逐字节一致。扩展内仍链接到官网；本次核验时其线上政策日期为 2026-09-29，尚需同步浮窗版说明。
 
 ## 有效决定
 

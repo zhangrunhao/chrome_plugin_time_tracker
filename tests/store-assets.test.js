@@ -37,6 +37,7 @@ test("ships Chrome Web Store artwork at the required dimensions", async () => {
   const assets = new Map([
     ["store-assets/screenshots/01-dashboard-1280x800.png", [1280, 800]],
     ["store-assets/screenshots/02-add-site-1280x800.png", [1280, 800]],
+    ["store-assets/screenshots/03-floating-timer-1280x800.png", [1280, 800]],
     ["store-assets/promo/small-promo-440x280.png", [440, 280]],
   ]);
 
