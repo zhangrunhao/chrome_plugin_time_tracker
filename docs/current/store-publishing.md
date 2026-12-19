@@ -1,6 +1,6 @@
 # Chrome Web Store 发布手册
 
-> 2026-12-19（Asia/Shanghai）：`1.2.0` 的 ZIP 和三张截图已准备并验证，未上传、未提交审核。无登录核验[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)仍为 `1.1.0`，公开披露项为 Web history。请更新原条目，不要创建新扩展。
+> 2026-12-19（Asia/Shanghai）：`1.2.0` 的 ZIP 和三张截图已验收，官网已更新，尚未上传新版或提交审核。[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)公开版本仍为 `1.1.0`，披露项为 Web history。请更新原条目，不要创建新扩展。
 
 ## 1.2.0 提交前检查
 
@@ -8,8 +8,8 @@
 - [x] 对实际解压目录运行 `node scripts/verify-floating-timer.mjs <解压目录>`，在隔离 Chrome for Testing 151.0.7922.34 验证计时、暂停恢复、全屏、拖动、双向移窗和删除。用同一解压目录生成并目视检查三张 1280×800 RGB 截图。
 - [x] 商店使用的 GitHub 主页、Issues 和隐私政策均无登录返回 200；公开 raw 政策与 `PRIVACY.md` 逐字节一致（8,980 字节，2026-12-19）。
 - [x] WebTrace 官网本地构建已核对：支持页注明 1.2.0 版本要求，新版中英隐私正文与扩展仓库一致。
-- [ ] 确认扩展内链接的官网中英隐私页也已同步 2026-12-19 版本。线上上次核验（2026-12-19）仍为 2026-09-29 版。
-- [ ] 登录[开发者后台](https://chrome.google.com/webstore/devconsole/)，在原条目上传 ZIP，更新下方描述、三张截图、测试说明和权限理由；核实数据类别、URL、发布范围及审核通过后的发布方式。
+- [x] `zhangrh.shop` 的 `e12a338` 已仅发布 WebTrace 前端。三个入口和五个静态资源均已核对；2026-12-19 日常 Chrome 159 实测扩展内的[政策链接](https://zhangrh.shop/webtrace/privacy)可打开新版中英政策，正文与 `PRIVACY.md` 一致。
+- [ ] 在[开发者后台](https://chrome.google.com/webstore/devconsole/)核对原条目和草稿，再上传 ZIP，更新下方描述、三张截图、测试说明和权限理由；核实数据类别、URL、发布范围和审核通过后自动发布选项。2026-12-19 Chrome 159 限制扩展操作后台（`The extensions gallery cannot be scripted`），pi-chrome 无法读取表单或截图；未据此判断草稿状态。
 - [ ] 只有 Dashboard 返回提交成功且确认 `Pending review` 后才记录已送审；商店页面显示 1.2.0 后才记录已上线。
 
 WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 返回 HTTP 200，页面名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持 `efpighgeknabppbmfjpkfmebmnmckpgj`；商店三链接继续使用 GitHub，官网和扩展内隐私链接保留。
