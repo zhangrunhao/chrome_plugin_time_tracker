@@ -16,6 +16,7 @@
 
 ## 最近完成
 
+- [WebTrace 1.3.0 送审记录](archive/2026-12/2026-12-22-webtrace-1-3-release.md)：实际发布包、官网同步和商店审核回执。
 - 网页浮窗「今日打开」：[需求规格](archive/2026-12/2026-12-22-webtrace-timer-open-count-spec.md) · [实施计划](archive/2026-12/2026-12-22-webtrace-timer-open-count-plan.md)。已完成本地实现和自动化验收；归档不代表已发布。
 
 - [`2026-12-19-webtrace-1-2-release.md`](archive/2026-12/2026-12-19-webtrace-1-2-release.md)：WebTrace 1.2.0 送审包、审核回执与审核期间的编辑限制，不代表已上架。

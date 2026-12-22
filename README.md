@@ -27,7 +27,7 @@ WebTrace 是一个本地优先的 Chrome Manifest V3 扩展，用来回答：我
 
 ## 安装与使用
 
-从 [Chrome Web Store 安装 WebTrace](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)。2026-12-22 核验的商店公开版本为 `1.2.0`。可在 `chrome://extensions` 查看已安装的版本。安装后点击工具栏图标，在“管理网站”中阅读并确认本地数据处理说明，再添加网站；从站外重新进入后即可查看统计。
+从 [Chrome Web Store 安装 WebTrace](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)。2026-12-22 核验的商店公开版本为 `1.2.0`，`1.3.0` 已提交审核。可在 `chrome://extensions` 查看已安装的版本。安装后点击工具栏图标，在“管理网站”中阅读并确认本地数据处理说明，再添加网站；从站外重新进入后即可查看统计。
 
 开发时可加载本仓库：
 

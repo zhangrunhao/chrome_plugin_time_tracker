@@ -1,12 +1,14 @@
 # Chrome Web Store 发布手册
 
-> 2026-12-22 起：[自动验收](../../AGENTS.md#自动化验收)通过 → 用户一次性确认发布范围 → Agent [自动发布并同步官网](#提交与更新步骤)。无需人工测试。用户已确认本次 `1.3.0` 发布及官网同步。
+> 2026-12-22 起：[自动验收](../../AGENTS.md#自动化验收)通过 → 用户一次性确认发布范围 → Agent [自动发布并同步官网](#提交与更新步骤)。无需人工测试。`1.3.0` 已送审，2026-12-22 回读为 `Pending review`，已选择审核通过后自动发布。
 
 ## 1.3.0 送审状态
 
 - 2026-12-22：`release/webtrace-1.3.0.zip`，109,265 字节，SHA-256 `ea54d0443ea53a67e2efa83c0a0c6e8eb21514d93524876f77fea2bc68b7d0c5`。35 个运行文件逐字节匹配 `b312206`，权限和采集范围不变。
 - 自动测试 186/186，纽约时区专项 12/12；实际解压目录通过 Chrome for Testing `151.0.7922.34` 隔离回归。三张 1280×800 截图来自该包；浮窗和分析页均为同一组 4 次合成访问。
-- 候选包已验证，尚未送审。2026-12-22 核验[原商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)公开版本为 `1.2.0`（Updated December 20, 2026），开发者后台显示 `Published - public`。
+- 官网 WebTrace 前端 `472985a` 已部署；三页和五项资源与产物逐字节一致。官网中英隐私政策及 GitHub 政策已核验，GitHub raw 与 `PRIVACY.md` 一致。
+- 2026-12-22 09:24（Asia/Shanghai），[原条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)送审后刷新状态为 `Pending review`；Package 显示 Draft `1.3.0`、Published `1.2.0`。无登录核验仍为 `1.2.0`（Updated December 20, 2026）。[送审记录](../archive/2026-12/2026-12-22-webtrace-1-3-release.md)。
+- 审核中不重复送审。待公开条目实际显示 `1.3.0` 后再记录上架。
 
 ## 1.2.0 送审状态
 
@@ -155,7 +157,7 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 ### 数据类别与使用
 
 - 必须勾选：`Web history / browsing activity`。主域名、打开/结束时间与观看时长属于网站浏览活动；即使仅存本机也必须披露。
-- `User activity`：1.2.0 已勾选。2026-12-19 后台示例明确包含 `mouse position`。浮窗仅在拖动时临时处理指针坐标，松开后保存网站标识、靠边方向与距离，不保存轨迹。
+- `User activity`：2026-12-22 核对 1.3.0 与 1.2.0 均已勾选。2026-12-19 后台示例明确包含 `mouse position`。浮窗仅在拖动时临时处理指针坐标，松开后保存网站标识、靠边方向与距离，不保存轨迹。
 - `Website content`：未勾选。只操作浮窗和必要的挂载结构，不采集或保存正文、图片、音视频、表单输入或页面标题。
 - 不勾选：身份、认证、个人通信、位置、财务、健康及其他用户内容类别。
 - 数据传输：没有。无开发者服务器、分析服务、广告服务、账号同步或第三方接收方。
