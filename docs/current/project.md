@@ -1,10 +1,10 @@
 # 项目当前状态
 
-> 2026-12-19 15:24（Asia/Shanghai），WebTrace `1.2.0` 已提交 Chrome Web Store 审核。后台刷新后显示 `Pending review`，已选择审核通过后自动发布。官网和中英隐私政策已更新。
+> 2026-12-22，仓库版网页浮窗已增加「今日打开 N 次」，复用分析页统计。`1.3.0` 发布已获确认，自动测试 186/186、隔离 Chrome 验收和解压包校验通过。
 
-当前 WebTrace 支持配置多个网站，在本机记录有效打开和有效观看时长；分析页显示今日概览、每屏 14 个本地日的双线趋势和选中日期的逐次访问明细。时间轴支持每次前后移动一周和回到最新；悬停某条线会突出该指标及每天数值，浮层只显示完整日期。左侧网站列表支持长按排序，添加网站前显著披露本地数据处理并要求主动确认。送审版 `1.2.0` 还支持按网站记忆位置的网页计时浮窗及跨窗口移动后继续计时。2026-12-19 自动测试 182/182 通过，浮窗功能此前在独立浏览器自动验收；本次使用日常 Chrome 核验官网和操作商店后台，不属于扩展功能人工验收。
+当前 WebTrace 支持配置多个网站，在本机记录有效打开和有效观看时长；分析页显示今日概览、每屏 14 个本地日的双线趋势和选中日期的逐次访问明细。时间轴支持每次前后移动一周和回到最新；悬停某条线会突出该指标及每天数值，浮层只显示完整日期。左侧网站列表支持长按排序，添加网站前显著披露本地数据处理并要求主动确认。网页计时浮窗按网站记忆位置，跨窗口移动后可继续计时。
 
-2026-12-19 核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 仍显示 `1.1.0`（更新日期 October 19, 2026），不含浮窗。`1.2.0` 沿用原条目和权限范围。
+2026-12-22 核验 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 公开版为 `1.2.0`（Updated December 20, 2026），支持两行时长。三行浮窗需要 `1.3.0`。
 
 ## 内容边界
 
@@ -14,9 +14,9 @@
 
 ### 扩展与权限
 
-- 扩展名称为 WebTrace，`manifest.json`、`package.json` 和锁文件的项目版本均为 `1.2.0`，采用 Chrome Manifest V3，最低 Chrome 版本为 102。
+- 扩展名称为 WebTrace，`manifest.json`、`package.json` 和锁文件的项目版本均为 `1.3.0`，采用 Chrome Manifest V3，最低 Chrome 版本为 102。
 - 后台入口是模块型 service worker `background.js`；网页侧仅向 HTTP/HTTPS 顶层文档依次注入 `src/content/timer-model.js`、`src/content/timer-view.js` 和 `content.js`。未关联有效访问的页面不挂载浮窗。
-- 权限为 `idle`、`storage`、`unlimitedStorage` 和 `webNavigation`；主机访问范围为 `http://*/*` 与 `https://*/*`，与已发布的 WebTrace `1.1.0` 相同。`1.2.0` 未新增权限。
+- 权限为 `idle`、`storage`、`unlimitedStorage` 和 `webNavigation`；主机访问范围为 `http://*/*` 与 `https://*/*`，与已发布的 WebTrace `1.1.0` 相同。`1.2.0` 与 `1.3.0` 均未新增权限。
 - manifest 提供 16、32、48、128 四种森林绿与暖象牙色品牌图标；128px 图标四周保留约 16px 透明边距。
 - 扩展不申请 `tabs` 权限。工具栏图标打开或聚焦分析页；分析页用 `chrome.storage.session` 注册自身，关闭或导航离开时清除记录。
 - `chrome.storage.local` 和 `chrome.storage.session` 在后台初始化时限制为 `TRUSTED_CONTEXTS`。
@@ -41,10 +41,11 @@
 - 任一时刻最多一个 `ActiveInterval` 进行中。内容脚本每 4 秒发送可见页面确认，时间戳由后台产生。
 - 打开次数按 `openedAt` 的本地日期归属；有效时长按本机日历午夜拆分。访问明细归属打开日并显示该次访问完整时长。
 
-### 网页悬浮计时器（1.2.0）
+### 网页悬浮计时器
 
-- 已配置网站有访问关联时显示「今日」和「本次」。今日与分析页按同一网站、本地日历统计，午夜清零；本次取当前 `Visit` 的完整有效时长，暂停接续、跨天不归零。关联子标签共享本次，独立访问单独计时。
-- 后台在确认提交后提供毫秒快照，失焦、锁屏、移窗或删除后通知受影响标签重新读取。页面每秒仅本地更新数字，最多外推 4 秒；无心跳时停止外推，重新确认时校准。浮窗不写访问数据。成功删除历史会移除原有浮窗，下一次有效访问再显示。
+- 已配置网站有访问关联时，前两行显示「今日」和「本次」有效观看时长。今日与分析页按同一网站、本地日历统计，午夜清零；本次取当前 `Visit` 的完整有效时长，暂停接续、跨天不归零。关联子标签共享本次，独立访问单独计时。
+- 仓库版浮窗为 180×112px，第三行「今日打开 N 次」取自同一网站的 `todaySummary.openCount`，随已有快照返回 `todayOpenCount`。同站独立访问共享当天总数，在下一次成功读取时更新；不按秒推算次数。旧快照跨本地午夜时先显示 `0 次`，新日快照到达后校准。不增加查库、轮询或持久化计数器。
+- 后台在确认提交后提供快照，失焦、锁屏、移窗或删除后通知受影响标签重新读取。页面每秒仅本地更新数字，时长最多外推 4 秒；无心跳时停止外推，重新确认时校准。浮窗不写访问数据。成功删除历史会移除原有浮窗，下一次有效访问再显示。
 - 当已关联访问的前台活动标签报告可见时，后台同时核对窗口状态。若 Chrome 未发出最小化相关事件，但心跳检测到已最小化，则按上次确认时间暂停；恢复后不补算未确认区间。不增加每秒轮询。
 - `tabs.onDetached` 与 `tabs.onAttached` 维护新旧窗口和活动标签映射。移动不新开访问，进入后台暂停，回到前台并满足可见条件后继续，无需刷新。
 - 浮窗为独立的闭合 Shadow DOM，默认右 16px、上 80px，鼠标可拖动。按网站保存最近两条边和偏移量，子域名共用；其他标签激活时恢复。全屏时尽可能迁入全屏容器；原生视频等无法覆盖的内容不强制退出，计时口径不变。
@@ -77,16 +78,17 @@
 
 ### 商店发布材料
 
-- `store-assets/` 包含三张 1280×800 RGB 截图和一张 440×280 宣传图。截图来自实际解压的 1.2.0，展示示例网页上的真实浮窗、分析页及新版隐私告知。网站和历史均为合成数据，未访问示例域名。
+- `store-assets/` 包含三张 1280×800 RGB 截图和一张 440×280 宣传图。截图来自实际解压的 1.3.0，展示示例网页上的真实三行浮窗、分析页及新版隐私告知。网站和历史均为合成数据，未访问示例域名。
 - `npm run capture:store` 使用 Playwright 自带 Chromium 和临时隔离 profile 重现截图，结束后删除 profile；不读取日常 Chrome 数据。
 - `npm run render:icons` 从可审查的平面母版重现四种图标；宣传图母版由内置 ImageGen 生成，最终素材保存在仓库。
 - [`store-publishing.md`](store-publishing.md) 是商店标题、摘要、详细描述、分类、语言、单一用途、权限理由、隐私实践、URL、测试说明和提交步骤的当前来源。
-- 送审包 `release/webtrace-1.2.0.zip` 已通过压缩包完整性、35 个运行文件与提交 `23dd22b` 的逐字节比对、解压后脚本语法及独立浏览器回归。校验值与审核状态见[发布手册](store-publishing.md#120-送审状态)。
+- `release/webtrace-1.3.0.zip` 已通过压缩包完整性、35 个运行文件与提交 `b312206` 的逐字节比对、解压后脚本语法及独立浏览器回归。校验值与审核状态见[发布手册](store-publishing.md#130-送审状态)。
 - 已发布版本的包为 `release/webtrace-1.1.0.zip`，30 个文件、101,723 字节，SHA-256 为 `a50fa052c4dcf26149ccf2b656de392b4b37843040ce3aaee860b93b83c62cf4`（2026-09-29）。全部文件逐字节匹配提交 `f2bcd90` 中的运行文件，包含当前时间轴实现和文案；只含六个入口文件、`src`、`vendor` 和四种图标，`release/` 由 Git 忽略。
 - 2026-10-19 无登录核验公开[商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)：WebTrace `1.1.0` 已提供安装，更新日期为 October 19, 2026。商店链接使用 GitHub；详细发布资料见 [`store-publishing.md`](store-publishing.md)。
 - `zhangrh.shop` 已公开部署[主页](https://zhangrh.shop/webtrace/)、[支持页](https://zhangrh.shop/webtrace/support/)和[隐私政策](https://zhangrh.shop/webtrace/privacy/)；2026-09-29 发布后，隔离 Chromium `151.0.7922.34` 在 1280×800 与 390×844 视口核验新文案、政策日期和截图，无鉴权、404、横向溢出、图片加载失败或控制台错误、警告。公网 HTML 与静态资源内容和本地发布产物一致。
 - 2026-09-29 官网首页、支持、中英隐私政策、Hub 作品卡及合成截图均已上线；文案说明默认最近 14 天与按周回看，数据处理范围不变。官网内容和发布验证的权威来源为 `zhangrh.shop` 仓库的 `docs/current/project.md` 与 `docs/current/deployment.md`。
-- 2026-12-19 核验商店的 GitHub 主页、支持和隐私链接均返回 200，公开 raw 政策与[本地隐私政策](../../PRIVACY.md)逐字节一致。扩展内[官网隐私链接](https://zhangrh.shop/webtrace/privacy)已核验跳转到 2026-12-19 的中英政策，涵盖浮窗指针处理、位置存储和删除边界。官网发布版本为 `zhangrh.shop` 的 `e12a338`。
+- 2026-12-19 核验商店的 GitHub 主页、支持和隐私链接均返回 200，公开 raw 政策与当时的本地隐私政策逐字节一致。扩展内[官网隐私链接](https://zhangrh.shop/webtrace/privacy)已核验跳转到 2026-12-19 的中英政策，涵盖浮窗指针处理、位置存储和删除边界。官网发布版本为 `zhangrh.shop` 的 `e12a338`。
+- 2026-12-22 扩展内告知和[本地中英政策](../../PRIVACY.md)已补充浮窗展示本站今日打开次数，数据范围和用途不变。外部同步状态以[发布手册](store-publishing.md#130-送审状态)为准。
 
 ## 有效决定
 
@@ -96,11 +98,14 @@
 - 为实现长期本地保留，继续使用 `unlimitedStorage`；它只服务于扩展 IndexedDB 记录，不用于缓存网页内容。
 - 为避免引入隐私范围更大的 `tabs` 权限，分析页继续使用 session 范围的标签注册实现复用。
 - 产品名称继续使用 `WebTrace`；旧商店条目和升级兼容性说明可以使用原名称 `TimeTracker`。
-- 2026-09-29 用户明确选择更新既有 TimeTracker 条目，保留扩展 ID `efpighgeknabppbmfjpkfmebmnmckpgj`，并授权 Agent 上传和提交市场。此授权替代此前仅由人工执行商店操作的约定；准备材料、上传草稿或部署官网都不能表述为已经上架新版本。
+- 沿用原 TimeTracker 商店条目，保留扩展 ID `efpighgeknabppbmfjpkfmebmnmckpgj`。历史发布授权不自动延续到新版本。
+- 2026-12-22 起（含本次浮窗需求），需求完全按[自动化测试](../../AGENTS.md#自动化验收)验收，不再以人工测试为完成条件。验收通过即可归档；从验收到发布只需用户一次明确的发布确认。
+- 用户明确确认本次发布后，由 Agent 按[发布手册](store-publishing.md#提交与更新步骤)自动发布扩展并同步 `zhangrh.shop` 的 WebTrace 介绍、支持、中英隐私政策和相关素材。官网上线、商店送审、扩展公开上架分别核验。
 - 2026-10-18 用户决定商店主页使用 [GitHub 仓库](https://github.com/zhangrunhao/chrome_plugin_time_tracker)、支持使用 [Issues](https://github.com/zhangrunhao/chrome_plugin_time_tracker/issues)、隐私使用 [PRIVACY.md](https://github.com/zhangrunhao/chrome_plugin_time_tracker/blob/main/PRIVACY.md)。官网保留，本次不修改扩展内政策链接。
 
 ## 当前限制与风险
 
+- 自动发布是确认后由 Agent 执行的项目规则。当前仓库提供自动测试和截图脚本，未配置从测试到商店送审、官网部署的端到端 CI；测试通过本身不会触发发布。
 - 不支持自定义范围、按周/月聚合报表、跨网站汇总、导入、导出、分享、提醒、限制、登录或同步。
 - HTTP/HTTPS 主机权限覆盖范围较宽；代码只为用户配置的网站生成访问记录，但 Chrome 安装界面仍会展示宽泛访问范围。
 - 异常退出最多可能少计约一个 4 秒确认周期；恢复逻辑以最后确认时间截断，目标是只少计而不累计离线时间。
@@ -110,12 +115,18 @@
 - 网站排序目前只支持鼠标、触摸或笔等指针操作，没有键盘排序入口；拖动靠近窄屏横向列表边缘时不会自动滚动，需先滚到目标区间再排序。
 - 已收到的顶层非 HTTP/HTTPS 导航会被视为离开统计网站；Chrome 未向当前权限组合暴露的受限内部页导航仍属于平台边界。
 - 原官网 URL 的 Google 连接超时根因仍未定位。2026-10-18 本机三个 URL 返回 HTTP 200 且 TLS 有效，美国、德国和新加坡节点对隐私页 HEAD 均返回 200；已确认 80/443 公开、UFW 未启用，未发现 nginx 或 iptables 来源拦截。这些结果不能证明 Google 校验节点可达；改用 GitHub 商店链接后已解除阻塞，`1.1.0` 已公开发布。
-- 2026-12-19 后台 `Official URL` 未设置。公开版 `1.1.0` 披露 `Web history`；送审版 `1.2.0` 另勾选 `User activity`，对应用户拖动浮窗时的临时指针坐标处理，不记录轨迹或上传数据。
+- 2026-12-22 核验公开版 `1.2.0` 披露 `Web history` 和 `User activity`，后者对应用户拖动浮窗时的临时指针坐标处理，不记录轨迹或上传数据。
 - 2026-09-29 人工验收以用户逐项确认为依据。Agent 的日常 Chrome 控制连接超时，未独立读取验收会话的 `chrome://version` 或加载目录；本机已安装 Chrome 的 bundle 版本为 `154.0.8037.58`。
 - 人工确认仅覆盖本次列出的五项，尚未证明历史周切换等分析页改动全部经过日常 Chrome 人工验收，也未证明最终 ZIP 与用户当时加载的版本一致；最终包与已提交代码的一致性及隔离浏览器验证已另行完成。
 - TimeTracker `1.0.0` 的旧汇总记录不会自动导入新分析页，升级后需重新配置统计网站；商店描述和审核测试说明已明确告知此限制。
 
 ## 验证证据
+
+### 浮窗打开次数（2026-12-22）
+
+- `npm test` 186/186 通过；`TZ=America/New_York` 下的本地日期、显示模型和快照测试 12/12 通过。覆盖零时长访问、暂停和连续跨日、消息乱序与删除。入口和改动脚本语法、manifest JSON、`git diff --check` 通过。
+- 隔离 Chrome for Testing `151.0.7922.34`，临时配置和合成网页：`node scripts/verify-floating-timer.mjs` 验证刷新、跨子域名、继承子标签和移窗均保持 1 次；从站外独立进入后两个标签与分析页均为 2 次；删除后浮窗移除，重进为 1 次且位置保留。
+- 同版本自动补测：在 `chrome://extensions` 重新加载未打包扩展，12 次独立进入后浮窗与分析页一致；拖到右下角后刷新、缩放到 125% 再恢复、切换网页全屏，距右侧和底部均保持 24px。以上自动化结果为本次验收依据。
 
 ### 本地浮窗验证（2026-12-19）
 
@@ -158,7 +169,7 @@ git diff --check
 - 2026-10-18 仅修改公开隐私政策镜像、文档和商店字段，未修改扩展代码，未运行新的自动测试或扩展功能人工验收。当前本机 Chrome bundle 为 `155.0.8059.84`，不据此扩大既有验收范围。
 - 当日回读商店三个 GitHub 链接正确；Package 显示 Draft `1.1.0`、Published `1.0.0`。提交确认保留审核通过后自动发布，成功弹窗为 `Your extension was submitted for review`，关闭后显示 `Pending review` 和 `Item submitted.`。
 
-### Chrome 验收
+### 历史 Chrome 人工验收（非当前发布前置条件）
 
 - 日期：2026-09-29（Asia/Shanghai）；浏览器：用户日常 Google Chrome；证据来源：用户在本次对话中的逐项人工确认。
 - 重新加载：用户确认没有问题。
@@ -174,7 +185,7 @@ git diff --check
 
 - 扩展声明与权限：[`manifest.json`](../../manifest.json)
 - 事件、恢复与计时：[`background.js`](../../background.js)、[`tracker.js`](../../src/background/tracker.js)、[`runtime-machine.js`](../../src/domain/runtime-machine.js)
-- 浮窗：[`content.js`](../../content.js)、[`timer-view.js`](../../src/content/timer-view.js)、[`timer-messages.js`](../../src/background/timer-messages.js)、[隔离浏览器验证](../../scripts/verify-floating-timer.mjs)
+- 浮窗：[`content.js`](../../content.js)、[`timer-snapshot.js`](../../src/background/timer-snapshot.js)、[`timer-model.js`](../../src/content/timer-model.js)、[`timer-view.js`](../../src/content/timer-view.js)、[`timer-messages.js`](../../src/background/timer-messages.js)、[隔离浏览器验证](../../scripts/verify-floating-timer.mjs)
 - 本地数据库：[`webtrace-db.js`](../../src/storage/webtrace-db.js)、[`tracking-repository.js`](../../src/storage/tracking-repository.js)
 - 分析页：[`analysis.html`](../../analysis.html)、[`controller.js`](../../src/analysis/controller.js)、[`view.js`](../../src/analysis/view.js)、[`trend-chart.js`](../../src/analysis/trend-chart.js)、[`site-reorder.js`](../../src/analysis/site-reorder.js)
 - 自动验收：[`webtrace-flow.test.js`](../../tests/webtrace-flow.test.js)、[`chrome-events.test.js`](../../tests/chrome-events.test.js)、[`analysis-view.test.js`](../../tests/analysis-view.test.js)

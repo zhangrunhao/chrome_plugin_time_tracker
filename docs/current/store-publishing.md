@@ -1,6 +1,12 @@
 # Chrome Web Store 发布手册
 
-> 2026-12-19 15:24（Asia/Shanghai）：`1.2.0` 已提交审核，状态为 `Pending review`，审核通过后自动发布。送审后无登录核验[原商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)仍为 `1.1.0`，公开披露项为 Web history。
+> 2026-12-22 起：[自动验收](../../AGENTS.md#自动化验收)通过 → 用户一次性确认发布范围 → Agent [自动发布并同步官网](#提交与更新步骤)。无需人工测试。用户已确认本次 `1.3.0` 发布及官网同步。
+
+## 1.3.0 送审状态
+
+- 2026-12-22：`release/webtrace-1.3.0.zip`，109,265 字节，SHA-256 `ea54d0443ea53a67e2efa83c0a0c6e8eb21514d93524876f77fea2bc68b7d0c5`。35 个运行文件逐字节匹配 `b312206`，权限和采集范围不变。
+- 自动测试 186/186，纽约时区专项 12/12；实际解压目录通过 Chrome for Testing `151.0.7922.34` 隔离回归。三张 1280×800 截图来自该包；浮窗和分析页均为同一组 4 次合成访问。
+- 候选包已验证，尚未送审。2026-12-22 核验[原商店条目](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj)公开版本为 `1.2.0`（Updated December 20, 2026），开发者后台显示 `Published - public`。
 
 ## 1.2.0 送审状态
 
@@ -12,7 +18,7 @@
 - [x] 在日常 Chrome 159 中通过 macOS 辅助功能操作[开发者后台](https://chrome.google.com/webstore/devconsole/)，更新 `efpighgeknabppbmfjpkfmebmnmckpgj`。Package 确认 Draft `1.2.0`、Published `1.1.0`，权限一致。本次未启动测试浏览器。
 - [x] 保存并刷新回读：详细描述、三张截图（浮窗、仪表盘、添加网站）、三个 GitHub 链接、单一用途、五项权限理由、数据披露和三项 Limited Use 认证。审核测试说明与下文一致，凭据为空。免费、公开、全部地区，成人内容关闭。
 - [x] 提交成功，已勾选审核通过后自动发布。`Pending review` 期间后台禁止编辑或再次发布，无需重复送审。主机权限可能触发深入审核。见[送审凭据与审核提示](../archive/2026-12/2026-12-19-webtrace-1-2-release.md)。
-- [ ] 审核完成后核对公开商店版本、三张截图和两项数据披露；公开页面显示 `1.2.0` 后才记录已上线。
+- [x] 2026-12-22 无登录核验公开版本 `1.2.0`、三张截图、`Web history` 与 `User activity` 披露；后台 Published `1.2.0`。下方可复制字段已针对 `1.3.0` 更新。
 
 WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store](https://chromewebstore.google.com/detail/webtrace/efpighgeknabppbmfjpkfmebmnmckpgj) 返回 HTTP 200，页面名称 WebTrace、版本 `1.1.0`、更新日期 October 19, 2026，并显示 `Add to Chrome`。扩展 ID 保持 `efpighgeknabppbmfjpkfmebmnmckpgj`；商店三链接继续使用 GitHub，官网和扩展内隐私链接保留。
 
@@ -43,7 +49,7 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store]
 - 2026-10-18 没有扩展代码改动，未运行新的自动测试或扩展功能人工验收；当前本机 Chrome bundle 为 `155.0.8059.84`。下列 2026-09-29 验证边界保持不变，最终 ZIP 校验与当日一致。
 - 2026-10-19 仅核验公开发布状态并同步文档和安装入口，未重复自动测试、安装或扩展功能人工验收。
 
-### 人工验收与最终发布包
+### 1.1.0 历史验收与最终发布包
 
 - 2026-09-29，用户在日常 Google Chrome 中逐项确认：重新加载、隐私政策确认、网站新增、实际计时测试、隐私政策页面均没有问题。
 - 这是用户人工验收证据；Agent 当次未能连接日常 Chrome，未独立核验加载目录或验收会话的浏览器版本。本机 Chrome bundle 为 `154.0.8037.58`，供环境参考。
@@ -68,9 +74,9 @@ WebTrace `1.1.0` 已公开发布。2026-10-19 无登录读取 [Chrome Web Store]
 详细描述：
 
 ```text
-WebTrace 只统计你添加的网站。浏览时，网页浮窗每秒显示「今日」和「本次」有效观看时长；点击扩展图标，就能查看每天打开网站的次数和使用趋势。
+WebTrace 只统计你添加的网站。浏览时，在网页浮窗里就能看到今天看了多久、本次看了多久、今天打开了几次。点击扩展图标可以查看使用趋势和每次访问的明细。
 
-1.2.0 新增可拖动的网页计时浮窗，并修复将标签页移到其他窗口后计时停止、部分窗口最小化时仍计时的问题。「今日」按网站累计，到本地午夜归零；「本次」在切换到其他应用时暂停，回来继续，跨午夜不清零。
+1.3.0 新增「今日打开」：显示本站当天的总打开次数，与分析页一致。刷新、站内跳转和继承同一次访问的子标签不会重复计数。跨过本地午夜，「今日」时长和次数归零，「本次」时长继续累计。
 
 主要功能：
 • 自行添加需要统计的网站名称、域名或 HTTP/HTTPS 页面地址
@@ -94,7 +100,7 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 
 ### 图片上传顺序
 
-1. [网页计时浮窗](../../store-assets/screenshots/03-floating-timer-1280x800.png)：1.2.0 新功能，示例阅读页上的真实计时器。
+1. [网页计时浮窗](../../store-assets/screenshots/03-floating-timer-1280x800.png)：1.3.0 在示例阅读页显示今日和本次时长、今日打开次数。
 2. [本地统计仪表盘](../../store-assets/screenshots/01-dashboard-1280x800.png)：今日概览与 14 天双线趋势。
 3. [添加网站及隐私告知](../../store-assets/screenshots/02-add-site-1280x800.png)：位置偏好、删除边界与主动确认。
 
@@ -170,43 +176,40 @@ WebTrace 记录你主动配置的网站名称和主域名、打开与结束时�
 ```text
 WebTrace 不需要账号、付费或测试凭据。No login or test credentials required.
 安装后点击工具栏图标，打开“管理网站”，阅读并勾选本地数据处理确认，添加网站名称 Wikipedia、域名 wikipedia.org。
-从其他网站进入 https://www.wikipedia.org/，保持标签页在前台约 10 秒，观察浮窗今日和本次时长逐秒更新；拖动浮窗并刷新，核对位置恢复，再返回 WebTrace 查看今日打开次数、有效时长和访问明细。
+从其他网站进入 https://www.wikipedia.org/，保持标签页在前台约 10 秒，观察浮窗今日和本次时长逐秒更新，第三行显示今日打开次数。拖动浮窗并刷新，核对位置恢复且次数不变；离站后再次进入，次数加一。返回 WebTrace 核对本站今日打开次数、有效时长和访问明细。
 点击“前一周”回看，再用“后一周”或“回到最新”返回；悬停折线或图例可高亮指标及每日数值，日期浮层只显示完整日期。全部数据仅存本机。
 从 TimeTracker 1.0.0 升级后，请重新配置需要统计的网站；旧版汇总不会自动导入新分析页。
 ```
 
 ## 打包与审计
 
-在仓库根目录，确认运行文件与目标提交相同且不覆盖已验收的包，只加入已跟踪的运行文件。若已有通过验收的 ZIP，直接核对校验值，不要重复打包：
+仅在本次发布获确认后执行。按已测试的目标提交打包，不从工作区混入未提交文件。核对 `manifest.json`、`package.json` 和锁文件版本一致，且新版本高于之前的上传版本。不可复用旧包名或覆盖旧包；若本次已有同一提交的已验收包，先核对校验值和内容。以下命令在仓库根目录执行，`RELEASE_COMMIT` 为本次确定的提交：
 
 ```sh
 set -eo pipefail
+ref=$(git rev-parse --verify "${RELEASE_COMMIT:?请指定本次发布提交}^{commit}")
+git diff --exit-code "$ref" -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images
+version=$(node -p 'require("./manifest.json").version')
+package="release/webtrace-${version}.zip"
 mkdir -p release
-test ! -e release/webtrace-1.2.0.zip
-git diff --exit-code 23dd22b -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images
-git ls-tree -r --name-only 23dd22b -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images | zip -X -q -9 release/webtrace-1.2.0.zip -@
+test ! -e "$package"
+git ls-tree -r --name-only "$ref" -- manifest.json background.js content.js analysis.html analysis.css analysis.js src vendor images | zip -X -q -9 "$package" -@
+unzip -t "$package"
+unzip -Z1 "$package" | sort
 ```
 
-ZIP 根目录必须直接包含 `manifest.json`。上传前执行：
-
-```sh
-unzip -Z1 release/webtrace-1.2.0.zip | sort
-```
-
-允许的顶层内容只有六个入口文件和 `src/`、`vendor/`、`images/`；不得出现 `.git`、`.env`、`node_modules`、`tests`、`docs`、`store-assets`、`release` 或浏览器 profile。
+根目录须直接包含 `manifest.json`。允许的顶层内容只有六个入口文件和 `src/`、`vendor/`、`images/`；不得出现 `.git`、`.env`、`node_modules`、`tests`、`docs`、`store-assets`、`release` 或浏览器 profile。自动比对解压文件与目标提交，记录版本、提交和包校验值；用实际解压目录运行 `node scripts/verify-floating-timer.mjs <解压目录>` 及本次相关自动化场景。失败不上传。
 
 ## 提交与更新步骤
 
-1. 登录 Chrome Web Store Developer Dashboard，完成开发者账号注册、联系邮箱验证和当时页面要求的身份/付款步骤。
-2. 在提交前，用无登录窗口公开访问主页、支持页和隐私政策，确认都是 HTTPS、无鉴权、无 404，并更新本文状态。
-3. 打开现有条目，在 `Package` 选择 `Upload new package` 并上传 `release/webtrace-1.2.0.zip`；确认草稿名称 `WebTrace`、版本 `1.2.0` 和权限。只有明确决定创建独立产品时才使用 `Add new item`。
-4. 在 `Store Listing` 填写本文字段并按顺序上传图片；保存后预览，确认中文无截断且截图是实际体验。
-5. 在 `Privacy practices` 填单一用途、逐项权限理由、Remote code、数据类别、Limited Use 认证和隐私政策 URL。
-6. 在 `Distribution` 选择 Free、Public 和全部可用地区；不启用成人内容。
-7. 在 `Test instructions` 粘贴无需凭据的测试步骤。
-8. 逐页检查没有未保存字段或红色警告，再点击 `Submit for Review`。这是外部提交动作，执行后应记录时间和 item ID。
-9. 若希望审核通过后自动公开，保留自动发布；若要先验收商店页，则选择 deferred publishing。延迟发布获批后必须在 30 天内人工发布，否则会退回草稿。
-10. 审核期间不要声称已经上架；若发现问题，取消审核、修复、提高 manifest 版本并重新上传。
+1. **一次发布确认。** 全部必要自动化测试通过后，报告变更、测试证据、未覆盖风险、目标版本及官网同步项。一次性列明涉及的仓库、分支、提交与推送范围、商店送审及官网生产部署，询问是否确认本次发布。确认前不启动发布。确认只对本次列明范围有效，不要求用户再测或分步放行。
+2. **自动预检和打包。** 确认后检查两仓工作区、目标条目的公开版本、待审版本及可编辑状态。更新版本、权限说明、扩展内告知、`PRIVACY.md`、商店文案、审核测试步骤及截图中受影响的内容，重跑自动化测试。仅提交本次已授权内容，按[打包与审计](#打包与审计)验证候选包，通过后再按确认范围推送。
+3. **同步 `zhangrh.shop`。** 遵循该仓库的 `AGENTS.md`、`docs/current` 与 `RUNBOOK.md`。逐项核对并更新 WebTrace 项目介绍、版本要求、支持说明、安装链接、截图及中英隐私政策（`frontend/project/webtrace`），涉及 Hub 作品卡时同步更新。政策正文与本仓库、GitHub 公开政策及扩展内告知保持一致；无变化的政策不虚改日期。审核期间标清功能所需版本，不提前宣称已上架。
+4. **自动验证并部署官网。** 在官网仓库使用 Node.js 24 按其规则运行 `npm run check`。通过后按确认范围提交、推送官网改动。核对发布脚本会执行的 Git 拉取范围，显式指定 `npm --prefix frontend run publish -- webtrace`；仅在 Hub 受影响且纳入确认范围时发布 `hub`。无登录自动检查 `/webtrace/`、`/webtrace/support/`、`/webtrace/privacy/`、相关素材及商店所用 GitHub 链接，核验实际内容、可访问性和政策一致性，不只看 HTTP 状态码。
+5. **自动送审。** 在原条目上传已校验包，回读版本、权限、`Store Listing`、`Privacy practices`、`Distribution` 和 `Test instructions`。保留免费、公开、全部地区及成人内容关闭设置。确认字段已保存且无阻断错误，选择审核通过后自动发布并执行 `Submit for Review`，记录时间、扩展 ID 和回执。
+6. **分开核验结果。** 分别记录官网部署、商店上传、送审、审核和公开上架状态。`Pending review` 不是上架；审核后以公开条目核对版本，按实际结果更新官网版本说明及两仓文档。未核验时写明最后核验时间，不声称已上线。
+
+必要验证失败、登录或权限受阻、已有版本锁定审核、远端状态不明时，暂停相关步骤并报告已完成项、阻塞原因和恢复条件；先回读状态再续跑，不重复提交，不自行撤审或绕过平台验证。已确认范围内继续执行无需二次放行；发布内容或范围实质改变时，重新自动验证并取得针对新范围的确认。
 
 ## 已发布 1.1.0 的提交清单（不含浮窗）
 

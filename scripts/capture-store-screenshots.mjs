@@ -142,7 +142,7 @@ async function captureFloatingTimer(context, page) {
       const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
       await writeFile(join(screenshotDirectory, "03-floating-timer-1280x800.png"), Buffer.from(data, "base64"));
       console.log(`Floating timer: today ${today}, visit ${visit}, ${opens.join(" ")}`);
-      return;
+      return opens[1];
     }
     await page.waitForTimeout(250);
   }
@@ -176,8 +176,8 @@ async function captureStoreScreenshots() {
     await context.route(/^https?:/, route => route.abort());
     const page = await context.newPage();
     const runtimeErrors = [];
-    page.on("pageerror", error => runtimeErrors.push(error.message));
-    page.on("console", message => {
+    context.on("weberror", error => runtimeErrors.push(error.error().message));
+    context.on("console", message => {
       if (message.type() === "error") {
         runtimeErrors.push(message.text());
       }
@@ -195,17 +195,22 @@ async function captureStoreScreenshots() {
     });
     await manager.getByRole("button", { name: "关闭" }).click();
     await seedSyntheticData(page, Date.now());
+    // Include the same live visit in the timer and dashboard screenshots.
+    const sample = await context.newPage();
+    const opens = await captureFloatingTimer(context, sample);
+    await sample.close();
+    await page.bringToFront();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#summary .summary-value").first().waitFor();
     await page.locator(".site-option").filter({ hasText: DEMO_SITES[0].name }).waitFor();
     await page.locator(".chart-point").first().waitFor();
+    const count = await page.locator("#summary .summary-card").filter({ hasText: "今日打开次数" }).locator(".summary-value").textContent();
+    if (`${count} 次` !== opens) throw new Error("Timer and dashboard opening counts differ");
 
     await page.screenshot({
       path: join(screenshotDirectory, "01-dashboard-1280x800.png"),
       animations: "disabled",
     });
-
-    await captureFloatingTimer(context, page);
 
     if (runtimeErrors.length > 0) {
       throw new Error(`Browser errors during capture:\n${runtimeErrors.join("\n")}`);
