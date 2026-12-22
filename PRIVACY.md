@@ -1,6 +1,6 @@
 # WebTrace Privacy Policy / 隐私政策
 
-Effective September 3, 2026 · 生效日期 2026-09-03 · Last updated / 最后更新 2026-12-19
+Effective September 3, 2026 · 生效日期 2026-09-03 · Last updated / 最后更新 2026-12-22
 
 The floating timer and its position preference apply to versions that include this feature. / 下文有关浮窗及位置偏好的说明仅适用于包含此功能的版本。
 
@@ -34,9 +34,9 @@ The data is used only to show opening counts and active viewing duration for web
 
 这些数据仅用于展示你配置网站的打开次数和有效观看时长、今日概览、历史趋势、逐次访问明细、网站顺序，以及异常退出后的本地恢复。趋势默认展示最近 14 天，支持按周回看更早记录。
 
-The on-page timer shows today's and the current visit's active viewing duration for that website. The position preference is used only to restore the timer layout.
+The on-page timer shows active viewing time for today and for the current visit. Starting with version 1.3.0, it also shows how many times you opened that website today, using the same visit records as the analysis page. The position preference is used only to restore the timer layout.
 
-网页浮窗仅展示当前网站今日和本次访问的有效观看时长，位置偏好只用于恢复浮窗布局。
+网页浮窗展示当前网站今日和本次访问的有效观看时长。从 1.3.0 起，浮窗还使用与分析页相同的访问记录，显示该网站今天的打开次数。位置偏好只用于恢复浮窗布局。
 
 ## 4. Local storage / 本地存储
 

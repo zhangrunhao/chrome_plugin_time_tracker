@@ -2,13 +2,14 @@
   const clamp = (value, limit) => Math.max(0, Math.min(value, limit));
   const confirmationMs = 4_000;
 
-  function project({ at, running, todayMs, visitMs }, now) {
+  function project({ at, running, todayMs, visitMs, todayOpenCount }, now) {
     // A delayed or missing heartbeat must not turn into unlimited offline time.
     const elapsed = running ? clamp(now - at, confirmationMs) : 0;
     const midnight = new Date(Math.max(at, now)).setHours(0, 0, 0, 0);
     return {
       todayMs: at < midnight ? Math.max(0, at + elapsed - midnight) : todayMs + elapsed,
       visitMs: visitMs + elapsed,
+      todayOpenCount: at < midnight ? 0 : todayOpenCount,
     };
   }
 

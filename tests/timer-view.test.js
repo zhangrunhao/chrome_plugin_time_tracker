@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { createPage, loadScripts, pointer } from "./helpers/content-harness.js";
 
-const values = { todayMs: 5_565_000, visitMs: 756_000 };
+const values = { todayMs: 5_565_000, visitMs: 756_000, todayOpenCount: 12 };
 function setup(success = true) {
   const page = createPage();
   const { createView } = loadScripts(["src/content/timer-model.js", "src/content/timer-view.js"]);
@@ -18,7 +18,7 @@ test("one closed timer survives fullscreen transitions without changing the save
   const { document, window, texts, hosts, view, host, saves } = setup();
   view.render(values, null);
   assert.equal(hosts.length, 1);
-  assert.deepEqual(texts(), ["今日", "01:32:45", "本次", "00:12:36"]);
+  assert.deepEqual(texts(), ["今日", "01:32:45", "本次", "00:12:36", "今日打开", "12 次"]);
   assert.deepEqual(host.getBoundingClientRect(), { left: 804, top: 80 });
   const player = document.createElement("div");
   document.fullscreenElement = player;
@@ -40,15 +40,25 @@ test("one closed timer survives fullscreen transitions without changing the save
   assert.deepEqual(texts(host), []);
 });
 
+test("zero and multi-digit opening counts update in place", () => {
+  const { view, texts, host, hosts } = setup();
+  view.render({ ...values, todayOpenCount: 0 }, null);
+  assert.equal(texts()[5], "0 次");
+  view.render({ ...values, todayOpenCount: 1234 }, null);
+  assert.equal(texts()[5], "1234 次");
+  assert.equal(hosts[0], host);
+  assert.equal(hosts.length, 1);
+});
+
 test("drag retains the grab offset across renders and saves only once at release", async () => {
   const { host, saves, view, window } = setup();
   pointer(host, "pointerdown", 814, 90);
-  pointer(host, "pointermove", 30, 510);
-  view.render(values, null);
-  assert.deepEqual(host.getBoundingClientRect(), { left: 20, top: 500 });
+  pointer(host, "pointermove", 30, 484);
+  view.render({ ...values, todayOpenCount: 13 }, null);
+  assert.deepEqual(host.getBoundingClientRect(), { left: 20, top: 474 });
   assert.equal(saves.length, 0);
-  pointer(host, "pointerup", 30, 510);
-  pointer(host, "lostpointercapture", 30, 510);
+  pointer(host, "pointerup", 30, 484);
+  pointer(host, "lostpointercapture", 30, 484);
   await setImmediate();
   assert.deepEqual(saves, [{ xEdge: "left", yEdge: "bottom", dx: 20, dy: 14 }]);
   window.innerHeight = 100;
@@ -56,7 +66,7 @@ test("drag retains the grab offset across renders and saves only once at release
   assert.equal(host.style.top, "0px");
   window.innerHeight = 600;
   window.emit("resize");
-  assert.equal(host.style.top, "500px");
+  assert.equal(host.style.top, "474px");
   assert.equal(saves.length, 1);
 });
 

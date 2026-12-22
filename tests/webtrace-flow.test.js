@@ -55,7 +55,7 @@ test("only current top-level content can read the timer or update its own site p
   await h.navigate(1, "https://www.zhihu.com/first");
   await h.confirm(1);
   h.advanceTo(5_000);
-  const snapshot = { at: 5_000, running: true, todayMs: 4000, visitMs: 4000, position: null };
+  const snapshot = { at: 5_000, running: true, todayMs: 4000, visitMs: 4000, todayOpenCount: 1, position: null };
   assert.deepEqual(await h.confirm(1), { ok: true, data: snapshot });
   h.advanceTo(6_000);
   for (const [sender, fields] of [
@@ -77,8 +77,30 @@ test("only current top-level content can read the timer or update its own site p
   await h.navigate(1, "https://example.org/");
   await h.navigate(1, "https://zhuanlan.zhihu.com/new");
   assert.deepEqual((await h.confirm(1)).data, {
-    at: 6_000, running: true, todayMs: 0, visitMs: 0, position,
+    at: 6_000, running: true, todayMs: 0, visitMs: 0, todayOpenCount: 1, position,
   });
+});
+
+test("inherited and independent tabs share only the site count, not independent visit durations", async t => {
+  const now = new Date(2026, 11, 22, 12).getTime();
+  const h = await createWebTraceHarness({ now });
+  t.after(() => h.close());
+  const site = await h.addSite({ name: "B", input: "bilibili.com" });
+  const url = "https://www.bilibili.com/";
+  await h.navigate(1, url);
+  await h.confirm(1);
+  h.advanceTo(now + 4000);
+  await h.confirm(1);
+
+  const read = { type: "WEBTRACE_TIMER_READ" };
+  await h.createTab({ tabId: 2, openerTabId: 1, url });
+  assert.equal((await h.pageMessage(2, read)).data.todayOpenCount, 1);
+  await h.createTab({ tabId: 3, url });
+  const cards = [];
+  for (const id of [1, 2, 3]) cards.push((await h.pageMessage(id, read)).data);
+  assert.equal((await h.getReport(site.id)).todaySummary.openCount, 2);
+  assert.deepEqual(cards.map(c => c.todayOpenCount), [2, 2, 2]);
+  assert.deepEqual(cards.map(c => c.visitMs), [4000, 4000, 0]);
 });
 
 function reportTotals(report) {

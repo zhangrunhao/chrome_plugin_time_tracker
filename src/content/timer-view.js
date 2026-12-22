@@ -11,15 +11,17 @@
       white-space: nowrap; user-select: none;
     }
     .clock span { color: #ffffffc7; }
-    .clock span:first-child { color: white; font-weight: 600; }
+    .clock > span:first-child { color: white; font-weight: 600; }
     .clock time { font: 22px/1.2 ui-monospace, monospace; text-align: right; }
     .clock time:first-of-type { font-weight: 700; }
+    .opens { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+    .opens b { font-weight: 600; font-variant-numeric: tabular-nums; }
   `;
 
   function createClock(document, window) {
     const host = document.createElement("div");
     host.style.cssText = `all: initial !important; position: fixed !important;
-      width: 180px !important; height: 86px !important; z-index: 2147483647 !important;
+      width: 180px !important; height: 112px !important; z-index: 2147483647 !important;
       direction: ltr !important; cursor: grab !important; touch-action: none !important;`;
     const root = host.attachShadow({ mode: "closed" });
     const sheet = new window.CSSStyleSheet();
@@ -28,14 +30,26 @@
     const clock = document.createElement("div");
     clock.className = "clock";
     root.append(clock);
-    const [today, visit] = ["今日", "本次"].map(text => {
+
+    function addMetric(parent, text, tag) {
       const label = document.createElement("span");
       label.textContent = text;
-      const number = document.createElement("time");
-      clock.append(label, number);
+      const number = document.createElement(tag);
+      parent.append(label, number);
       return number;
-    });
-    return { host, card: clock, today, visit };
+    }
+
+    const today = addMetric(clock, "今日", "time");
+    const visit = addMetric(clock, "本次", "time");
+    const row = document.createElement("div");
+    row.className = "opens";
+    const opens = addMetric(row, "今日打开", "b");
+    clock.append(row);
+    return { host, card: clock, today, visit, opens };
+  }
+
+  function setText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
   }
 
   function createView({ document, window, onSave }) {
@@ -131,7 +145,7 @@
     }
 
     return {
-      render({ todayMs, visitMs }, position) {
+      render({ todayMs, visitMs, todayOpenCount }, position) {
         if (!clock) {
           saved = position;
           mount();
@@ -139,10 +153,9 @@
           saved = position;
           layout();
         }
-        const today = format(todayMs);
-        const visit = format(visitMs);
-        if (clock.today.textContent !== today) clock.today.textContent = today;
-        if (clock.visit.textContent !== visit) clock.visit.textContent = visit;
+        setText(clock.today, format(todayMs));
+        setText(clock.visit, format(visitMs));
+        setText(clock.opens, `${todayOpenCount} 次`);
       },
       remove() {
         if (!clock) return;

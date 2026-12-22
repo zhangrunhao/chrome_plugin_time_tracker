@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WebTrace",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "WebTrace 在本机统计你配置的网站打开次数与有效观看时长，提供可按周回看的 14 天双线趋势和访问明细。",
   "minimum_chrome_version": "102",
   "permissions": ["idle", "storage", "unlimitedStorage", "webNavigation"],

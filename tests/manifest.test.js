@@ -6,7 +6,7 @@ test("declares only the runtime permissions and HTTP(S) content injection", asyn
   const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 
   assert.equal(manifest.name, "WebTrace");
-  assert.equal(manifest.version, "1.2.0");
+  assert.equal(manifest.version, "1.3.0");
   const pkg = JSON.parse(await readFile("package.json", "utf8"));
   const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
   assert.equal(pkg.version, manifest.version);

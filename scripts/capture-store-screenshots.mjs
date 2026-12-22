@@ -93,7 +93,7 @@ async function seedSyntheticData(page, now) {
     // Register through the background so its live tracker sees the same sites.
     const ids = new Map();
     for (const { id, name, domain } of sites) {
-      const result = await chrome.runtime.sendMessage({ type: "WEBTRACE_ADD_SITE", name, input: domain });
+      const result = await globalThis.chrome.runtime.sendMessage({ type: "WEBTRACE_ADD_SITE", name, input: domain });
       if (!result?.ok) throw new Error(`Cannot register sample site: ${name}`);
       ids.set(id, result.data.id);
     }
@@ -136,15 +136,17 @@ async function captureFloatingTimer(context, page) {
     const shadow = html.children.find(node => node.shadowRoots)?.shadowRoots[0];
     const cells = shadow?.children[0]?.children ?? [];
     const [today, visit] = cells.filter(cell => cell.nodeName === "TIME").map(cell => cell.children[0].nodeValue);
-    if (today && visit && today >= visit && visit >= "00:00:05") {
+    const opens = cells.find(cell => cell.nodeName === "DIV")?.children?.map(cell => cell.children?.[0]?.nodeValue);
+    if (today && visit && today >= visit && visit >= "00:00:05" &&
+      opens?.[0] === "今日打开" && /^\d+ 次$/.test(opens[1])) {
       const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
       await writeFile(join(screenshotDirectory, "03-floating-timer-1280x800.png"), Buffer.from(data, "base64"));
-      console.log(`Floating timer: today ${today}, visit ${visit}`);
+      console.log(`Floating timer: today ${today}, visit ${visit}, ${opens.join(" ")}`);
       return;
     }
     await page.waitForTimeout(250);
   }
-  throw new Error("The live floating timer did not advance");
+  throw new Error("The live floating timer did not show both durations and today's opening count");
 }
 
 async function captureStoreScreenshots() {

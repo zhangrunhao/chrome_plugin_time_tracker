@@ -37,7 +37,8 @@ async function inspectTimer(context, page) {
       for (const shadow of node.shadowRoots ?? []) {
         const lines = texts(shadow);
         if (shadow.shadowRootType === "closed" && lines[0] === "今日" && lines[2] === "本次") {
-          found.push({ backendNodeId: node.backendNodeId, today: lines[1], visit: lines[3] });
+          assert.equal(lines[4], "今日打开");
+          found.push({ backendNodeId: node.backendNodeId, today: lines[1], visit: lines[3], opens: lines[5] });
         }
       }
       for (const child of node.children ?? []) walk(child);
@@ -46,9 +47,9 @@ async function inspectTimer(context, page) {
     walk(root);
     assert.ok(found.length <= 1, "multiple timers, possibly in an iframe");
     if (!found.length) return null;
-    const [{ backendNodeId, today, visit }] = found;
+    const [{ backendNodeId, ...values }] = found;
     const { model } = await session.send("DOM.getBoxModel", { backendNodeId });
-    return { today, visit, x: model.border[0], y: model.border[1], width: model.width, height: model.height };
+    return { ...values, x: model.border[0], y: model.border[1], width: model.width, height: model.height };
   };
 }
 
@@ -122,13 +123,16 @@ try {
   await page.goto(home);
   const card = await until("running timer", timer, value => value?.visit && value.visit !== "00:00:00");
   assert.equal(card.today, card.visit);
-  assert.deepEqual([card.x, card.y, card.width, card.height], [1084, 80, 180, 86]);
+  assert.equal(card.opens, "1 次");
+  assert.deepEqual([card.x, card.y, card.width, card.height], [1084, 80, 180, 112]);
+  await page.reload();
+  await until("refresh keeps the visit", timer, v => v?.opens === "1 次");
   await page.evaluate(() => scrollTo(0, 240));
   assert.equal((await timer()).y, 80);
   await page.evaluate(() => scrollTo(0, 0));
   await page.evaluate(() => document.querySelector("main").requestFullscreen());
   await page.waitForFunction(() => document.fullscreenElement?.querySelector(":scope > div"));
-  assert.ok(await timer());
+  assert.equal((await timer()).opens, "1 次");
   await page.evaluate(() => document.exitFullscreen());
   await page.waitForFunction(() => document.querySelector("html > div"));
   await page.mouse.move(1124, 100);
@@ -138,12 +142,12 @@ try {
   await until("saved position", () => worker.evaluate(async key => (await chrome.storage.local.get(key))[key],
     `webtraceTimerPositionV1:${id}`), p => p?.dx === 32 && p.dy === 40);
   await page.goto(sub);
-  await until("subdomain position", timer, v => v?.x === 32 && v.y === 40);
+  await until("subdomain position and count", timer, v => v?.x === 32 && v.y === 40 && v.opens === "1 次");
   const popup = page.waitForEvent("popup");
   await page.click("main > a");
   const child = await popup;
   await child.bringToFront();
-  await until("inherited child", await inspectTimer(context, child), v => v?.x === 32);
+  await until("inherited child", await inspectTimer(context, child), v => v?.x === 32 && v.opens === "1 次");
   assert.equal((await site()).count, 1);
   await child.close();
   await page.bringToFront();
@@ -179,7 +183,7 @@ try {
   const returned = await until("move back from single-tab window", site, s => s.active && s.duration > paused.duration);
   assert.equal(returned.count, 1);
   assert.equal(returned.visitId, before.visitId);
-  await until("position after source closes", timer, v => v?.x === 32);
+  await until("position and count after move", timer, v => v?.x === 32 && v.opens === "1 次");
   console.log("PASS: no backfill, one timer, seconds, scroll, fullscreen, drag, subdomain, child, tab pause and two window moves");
 
   // Some Chromium builds leave document.visibilityState at 'visible' while minimized.
@@ -196,7 +200,22 @@ try {
   assert.equal(resumed.count, 1);
   console.log("PASS: minimize pauses and restore resumes the same visit");
 
+  const independent = await context.newPage();
+  // Chromium may set the active same-site tab as opener. Enter from outside the site.
+  await independent.goto(other);
+  await independent.goto(home);
+  await independent.bringToFront();
+  await until("two distinct visits", site, s => s.count === 2);
+  await until("independent visit", await inspectTimer(context, independent), v => v?.opens === "2 次");
+  await page.bringToFront();
+  await until("original visit sees the site total", timer, v => v?.opens === "2 次");
   await ui.bringToFront();
+  await ui.locator(".site-option").first().click();
+  const count = ui.locator("#summary .summary-card").filter({ hasText: "今日打开次数" }).locator(".summary-value");
+  await until("analysis and both timers agree", () => count.textContent(), value => value === "2");
+  await independent.close();
+  console.log("PASS: independent visits share today's opening count with the analysis page");
+
   await ui.click("#manage-sites");
   await ui.locator(".manager-site").filter({ hasText: domain }).locator('[data-action="request-delete"]').click();
   await ui.click('[data-action="confirm-delete"]');
@@ -204,9 +223,9 @@ try {
   await page.bringToFront();
   await until("old timer removed", timer, v => v === null);
   await page.goto(`https://${second}/`);
-  await until("other site's default position", timer, v => v?.x === 1084);
+  await until("other site's default position and count", timer, v => v?.x === 1084 && v.opens === "1 次");
   await page.goto(home);
-  await until("new visit, retained position", timer, v => v?.x === 32 && v.visit === "00:00:00");
+  await until("new visit, retained position", timer, v => v?.x === 32 && v.visit === "00:00:00" && v.opens === "1 次");
   assert.notEqual((await site()).visitId, before.visitId);
   assert.deepEqual(errors, []);
   console.log("PASS: deletion, site isolation, retained position and fresh visit");

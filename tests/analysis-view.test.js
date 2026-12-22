@@ -778,7 +778,7 @@ test("renders a required local-only privacy confirmation before adding a site", 
   assert.equal(consent.required, true);
   assert.equal(consent.checked, false);
   assert.ok(privacyLink);
-  assert.match(dialog.textContent, /今日和本次有效观看时长/);
+  assert.match(dialog.textContent, /网页浮窗显示本站今日和本次有效观看时长，以及今日打开次数/);
   assert.match(dialog.textContent, /浮窗位置/);
   assert.match(dialog.textContent, /不保存拖动轨迹/);
   assert.equal(

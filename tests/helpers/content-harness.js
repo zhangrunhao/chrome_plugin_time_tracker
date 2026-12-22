@@ -37,7 +37,7 @@ export function createPage() {
     return {
       ...eventTarget(), tagName: tag.toUpperCase(), parentNode: null, children: [],
       style: { setProperty(key, value) { this[key] = value; } },
-      offsetWidth: 180, offsetHeight: 86,
+      offsetWidth: 180, offsetHeight: 112,
       getBoundingClientRect() { return { left: parseFloat(this.style.left), top: parseFloat(this.style.top) }; },
       attachShadow({ mode }) {
         const root = element("shadow");

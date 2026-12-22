@@ -17,5 +17,11 @@ export async function readTimerSnapshot(repository, target, now) {
     { rangeVisits: [], todayVisits },
     { now: at, rangeWindow: todayWindow, todayWindow, selectedDateKey: null },
   );
-  return { at, running, todayMs: todaySummary.activeMs, visitMs: getVisitDurationMs(visit, { asOf: at }) };
+  return {
+    at,
+    running,
+    todayMs: todaySummary.activeMs,
+    visitMs: getVisitDurationMs(visit, { asOf: at }),
+    todayOpenCount: todaySummary.openCount,
+  };
 }
